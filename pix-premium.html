@@ -1,0 +1,108 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Plano Premium - R$ 19,90</title>
+  <style>
+    body {
+      font-family: Arial, sans-serif;
+      background: #f4f6f9;
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      min-height: 100vh;
+      margin: 0;
+    }
+    .card {
+      background: #ffffff;
+      padding: 24px;
+      border-radius: 12px;
+      box-shadow: 0 4px 16px rgba(0, 0, 0, 0.08);
+      max-width: 360px;
+      width: 100%;
+      text-align: center;
+    }
+    .preco {
+      font-size: 28px;
+      font-weight: bold;
+      color: #00a868;
+      margin: 8px 0 4px;
+    }
+    #qrcode {
+      display: flex;
+      justify-content: center;
+      margin: 16px 0;
+    }
+    textarea {
+      width: 100%;
+      height: 76px;
+      font-size: 12px;
+      padding: 8px;
+      border-radius: 8px;
+      border: 1px solid #ccc;
+      resize: none;
+      box-sizing: border-box;
+    }
+    button {
+      margin-top: 12px;
+      width: 100%;
+      padding: 12px 14px;
+      font-size: 15px;
+      font-weight: bold;
+      color: #fff;
+      background: #00a868;
+      border: none;
+      border-radius: 8px;
+      cursor: pointer;
+    }
+    button:hover {
+      background: #008f58;
+    }
+    .status {
+      margin-top: 8px;
+      font-size: 13px;
+      color: #008f58;
+      min-height: 18px;
+    }
+  </style>
+</head>
+<body>
+  <div class="card">
+    <h2>Liberar Premium</h2>
+    <div class="preco">R$ 19,90</div>
+    <p>Escaneie o QR Code ou copie o código Pix abaixo:</p>
+
+    <div id="qrcode"></div>
+
+    <!-- COLE O SEU CÓDIGO PIX COPIA E COLA NO LUGAR DO TEXTO ABAIXO -->
+    <textarea id="pixPayload" readonly>00020126360014BR.GOV.BCB.PIX0114+5553991499024520400005303986540519.905802BR5923Bruno Teixeira Nogueira6009SAO PAULO6214051083fv7LNIDH63047294</textarea>
+
+    <button id="copyBtn" type="button">Copiar código Pix</button>
+    <div class="status" id="statusMsg"></div>
+  </div>
+
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
+  <script>
+    const payload = document.getElementById("pixPayload").value.trim();
+    new QRCode(document.getElementById("qrcode"), {
+      text: payload,
+      width: 196,
+      height: 196
+    });
+
+    document.getElementById("copyBtn").addEventListener("click", async () => {
+      const textarea = document.getElementById("pixPayload");
+      const statusMsg = document.getElementById("statusMsg");
+      try {
+        await navigator.clipboard.writeText(textarea.value);
+        statusMsg.textContent = "Código Pix copiado!";
+      } catch {
+        textarea.select();
+        document.execCommand("copy");
+        statusMsg.textContent = "Código Pix copiado!";
+      }
+    });
+  </script>
+</body>
+</html>
