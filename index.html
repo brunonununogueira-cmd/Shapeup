@@ -73,6 +73,7 @@ nav button.on{color:var(--lime)}
 <button data-t="work" onclick="go('work')"><b>◈</b>Treinos</button>
 <button data-t="diary" onclick="go('diary')"><b>✓</b>Diário</button>
 <button data-t="prog" onclick="go('prog')"><b>▥</b>Evolução</button>
+<button data-t="premium" onclick="go('premium')"><b>✦</b>Premium</button>
 </nav>
 <script>
 const K='shapeup.v1';
@@ -88,6 +89,7 @@ function load(){try{const r=localStorage.getItem(K);if(r)return Object.assign(de
 function saveLocal(){try{localStorage.setItem(K,JSON.stringify(S))}catch(e){}}
 function save(){saveLocal();markDirty()}
 let S=load(),tab='home',openW=null,filt='Todos',run=null,wipe=false,toast='';
+let premiumActive=false, premiumPrice='', premiumReadyForSale=false, premiumManagementURL='', premiumBusy=false, premiumMessage='';
 const $=id=>document.getElementById(id);
 const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const ds=d=>d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0');
@@ -103,7 +105,7 @@ function actDays(){const s=new Set(S.sessions.map(x=>x.d));for(const k in S.log)
 function streak(){const a=actDays();let n=0,i=a.has(TD())?0:1;while(a.has(ds(back(i)))){n++;i++}let best=0,c=0,prev=null;for(const k of [...a].sort()){if(prev){const p=prev.split('-').map(Number);c=ds(new Date(p[0],p[1]-1,p[2]+1))===k?c+1:1}else c=1;best=Math.max(best,c);prev=k}return{n,best,today:a.has(TD()),a}}
 function go(t){tab=t;openW=null;wipe=false;R();scrollTo(0,0)}
 function R(){
-  $('app').innerHTML=({home:vHome,work:vWork,diary:vDiary,prog:vProg,auth:vAuth})[tab]()+(toast?'<div class="toast">'+esc(toast)+'</div>':'');
+  $('app').innerHTML=({home:vHome,work:vWork,diary:vDiary,prog:vProg,auth:vAuth,premium:vPremium})[tab]()+(toast?'<div class="toast">'+esc(toast)+'</div>':'');
   document.querySelectorAll('nav button').forEach(b=>b.classList.toggle('on',b.dataset.t===tab));
 }
 function say(m){toast=m;R();setTimeout(()=>{toast='';R()},2200)}
@@ -132,10 +134,11 @@ function vWork(){
   const lv=['Todos','Iniciante','Intermediário','Avançado'];
   let h='<h1>Treinos</h1><div class="card warn">Treinos de exemplo para demonstração. Ainda não foram revisados por profissional de educação física.</div>';
   h+='<div class="chips">'+lv.map(l=>'<button class="chip'+(l===filt?' on':'')+'" onclick="filt=\''+l+'\';R()">'+l+'</button>').join('')+'</div>';
-  h+=W.filter(w=>filt==='Todos'||w.lv===filt).map(w=>'<div class="card tap" onclick="openWork(\''+w.id+'\')"><b>'+esc(w.t)+'</b><p class="mut" style="margin:2px 0 0">'+w.lv+' · '+w.m+' min</p><p class="mut" style="margin:2px 0 0">'+esc(w.loc)+' · Equipamento: '+esc(w.eq)+'</p></div>').join('');
+  h+=W.filter(w=>filt==='Todos'||w.lv===filt).map(w=>{const locked=w.lv!=='Iniciante'&&!premiumActive;return '<div class="card tap" onclick="'+(locked?"go('premium')":"openWork('"+w.id+"')")+'"><b>'+esc(w.t)+'</b> '+(locked?'<span style="color:var(--lime);font-size:12px">✦ PREMIUM</span>':'')+'<p class="mut" style="margin:2px 0 0">'+w.lv+' · '+w.m+' min</p><p class="mut" style="margin:2px 0 0">'+esc(w.loc)+' · Equipamento: '+esc(w.eq)+'</p></div>'}).join('');
   return h;
 }
 function vDetail(w){
+  if(w.lv!=='Iniciante'&&!premiumActive)return '<button class="back" onclick="go(\'work\')">‹ Voltar aos treinos</button><div class="card"><b style="color:var(--lime)">✦ Treino Premium</b><p class="mut" style="margin-top:8px">Este treino faz parte da biblioteca Premium.</p><button class="btn" onclick="go(\'premium\')">Conhecer Premium</button></div>'+warnBox;
   const mine=run&&run.id===w.id,busy=run&&run.id!==w.id;
   let h='<button class="back" onclick="openW=null;R()">‹ Voltar aos treinos</button><h1>'+esc(w.t)+'</h1><p class="mut">'+w.lv+' · '+w.m+' min · '+esc(w.loc)+'</p><p>'+esc(w.d)+'</p>';
   if(mine){
@@ -184,6 +187,44 @@ function vProg(){
   h+=wipe?'<button class="btn" onclick="wipeAll()">Confirmar: apagar tudo</button><button class="btn ghost" onclick="wipe=false;R()">Cancelar</button>':'<button class="btn ghost" onclick="wipe=true;R()">Apagar todos os meus dados</button>';
   return h+'</div>';
 }
+function vPremium(){
+  let h='<button class="back" onclick="go(\'home\')">‹ Voltar</button><div style="text-align:center;padding:14px 0 20px"><div style="font-size:42px;color:var(--lime)">✦</div><p class="mut" style="letter-spacing:2px;font-weight:800;color:var(--lime)">SHAPEUP PREMIUM</p><h1 style="margin-top:8px">Sua evolução sem limites.</h1><p class="mut" style="margin-top:10px">Mais ferramentas para manter sua rotina ativa e consistente.</p></div>';
+  if(!sess){h+='<div class="card"><b>Entre para assinar</b><p class="mut" style="margin-top:6px">Crie uma conta ou entre para vincular sua assinatura ao seu perfil ShapeUp e restaurá-la em outros aparelhos.</p><button class="btn" onclick="authGo(\'in\')">Entrar</button><button class="btn ghost" onclick="authGo(\'up\')">Criar conta</button></div>';}
+  if(premiumActive){
+    h+='<div class="card" style="border-color:var(--lime)"><b style="color:var(--lime)">✓ Você tem Premium ativo</b><p class="mut" style="margin-top:8px">Sua assinatura foi reconhecida pela loja. Seus recursos Premium estão liberados nesta conta.</p>'+(premiumManagementURL?'<button class="btn ghost" onclick="managePremium()">Gerenciar assinatura</button>':'')+'</div>'; 
+  }else{
+    h+='<div class="card"><b>O que está incluído</b><div class="ex">✓ Biblioteca ampliada de treinos</div><div class="ex">✓ Programas e rotinas extras</div><div class="ex">✓ Relatórios detalhados de evolução</div><div class="ex">✓ Ferramentas avançadas de planejamento</div><div class="ex">✓ Novos conteúdos e atualizações</div><p class="mut" style="margin-top:12px">O preço e as condições finais serão exibidos pela Google Play ou App Store antes da confirmação.</p>';
+    h+='<p style="margin-top:12px;font-size:18px;font-weight:800;color:var(--lime)">'+(premiumPrice?esc(premiumPrice)+' / mês':'Preço da loja ainda não carregado')+'</p><button class="btn" onclick="buyPremium()" '+(premiumBusy||!premiumReadyForSale?'disabled':'')+'>'+(premiumBusy?'Aguarde…':premiumReadyForSale?'Assinar Premium':'Aguardando preço da loja…')+'</button></div>'; 
+  }
+  if(premiumMessage)h+='<div class="card warn">'+esc(premiumMessage)+'</div>';
+  h+='<div class="card"><b>Já assinou?</b><p class="mut" style="margin-top:5px">Restaure uma compra anterior vinculada à sua conta da loja.</p><button class="btn ghost" onclick="restorePremium()">Restaurar compras</button><button class="btn ghost" onclick="refreshPremium()">Atualizar status da assinatura</button></div>';
+  h+='<p class="mut" style="font-size:12px">A assinatura é processada pela loja do seu dispositivo, renova automaticamente conforme as condições exibidas na compra e pode ser gerenciada nas configurações da Apple ou Google. O ShapeUp não recebe nem armazena os dados do seu cartão.</p>';
+  return h;
+}
+async function buyPremium(){
+  if(!sess){premiumMessage='Entre ou crie uma conta ShapeUp antes de assinar, para vincular sua assinatura ao seu perfil.';go('premium');return}
+  if(!window.ShapeUpBilling){premiumMessage='O módulo de pagamentos ainda não foi carregado. Abra a versão instalada do aplicativo.';R();return}
+  premiumBusy=true;premiumMessage='';R();
+  try{const result=await window.ShapeUpBilling.buyMonthly();premiumActive=!!result.isPremium;premiumPrice=result.price||premiumPrice;premiumMessage=premiumActive?'Assinatura confirmada. O Premium está liberado!':'A loja não confirmou uma assinatura ativa.';}
+  catch(e){premiumMessage=e&&e.message?e.message:'Não foi possível concluir a compra.'}
+  premiumBusy=false;R();
+}
+async function restorePremium(){
+  if(!sess){premiumMessage='Entre na sua conta ShapeUp antes de restaurar compras.';R();return}
+  if(!window.ShapeUpBilling){premiumMessage='A restauração só funciona na versão instalada para Android ou iPhone.';R();return}
+  premiumBusy=true;premiumMessage='Verificando compras anteriores…';R();
+  try{const result=await window.ShapeUpBilling.restore();premiumActive=!!result.isPremium;premiumMessage=premiumActive?'Compra restaurada. O Premium está ativo!':'Nenhuma assinatura ativa foi encontrada para esta conta da loja.'}
+  catch(e){premiumMessage=e&&e.message?e.message:'Não foi possível restaurar as compras.'}
+  premiumBusy=false;R();
+}
+async function refreshPremium(){
+  if(!window.ShapeUpBilling){premiumMessage='Abra a versão instalada do ShapeUp para consultar a loja.';R();return}
+  try{const result=await window.ShapeUpBilling.refresh();premiumActive=!!result.isPremium;premiumMessage=premiumActive?'Assinatura ativa.':'Nenhuma assinatura Premium ativa foi encontrada.'}
+  catch(e){premiumMessage=e&&e.message?e.message:'Não foi possível consultar a assinatura.'}
+  R();
+}
+function onBillingStatus(result){premiumActive=!!(result&&result.isPremium);premiumPrice=(result&&result.price)||premiumPrice;premiumReadyForSale=!!(result&&result.readyForSale);premiumManagementURL=(result&&result.managementURL)||'';if(tab==='premium')R()}
+function managePremium(){if(premiumManagementURL)window.open(premiumManagementURL,'_blank','noopener,noreferrer');else say('Gerencie sua assinatura nas configurações da Apple ou Google Play.')}
 function wipeAll(){S=def();save();wipe=false;run=null;say('Dados apagados')}
 /* ===== Conta e sincronização (Supabase) ===== */
 const SB='https://estskecimyxfgedezyvs.supabase.co',KEY='sb_publishable_cZ6x58clKx9sj85tYyAVGQ_agi3vUmt',SK='shapeup.sess',DK='shapeup.dirty';
@@ -245,7 +286,7 @@ async function syncNow(first){
     else await push();
     R();
   }catch(e){}}
-async function loggedIn(msg){tab='home';amsg='';aem='';R();await syncNow(true);if(msg)say(msg)}
+async function loggedIn(msg){tab='home';amsg='';aem='';R();await syncNow(true);if(window.ShapeUpBilling){try{const b=await window.ShapeUpBilling.initForUser(sess.user.id);onBillingStatus(b)}catch(e){console.warn('RevenueCat init:',e)}}if(msg)say(msg)}
 
 function authGo(m){amode=m;amsg='';tab='auth';R();scrollTo(0,0)}
 async function doAuth(){
@@ -280,7 +321,8 @@ async function logout(){
   const ok=await push();
   if(!ok&&dirty()){say('Sem conexão: não deu para salvar antes de sair.');return}
   try{await api('/auth/v1/logout',{method:'POST'},sess.access_token)}catch(e){}
-  setSess(null);S=def();saveLocal();clean();run=null;tab='home';R();say('Você saiu da conta')}
+  if(window.ShapeUpBilling){try{await window.ShapeUpBilling.logout()}catch(e){console.warn('RevenueCat logout:',e)}}
+  premiumActive=false;setSess(null);S=def();saveLocal();clean();run=null;tab='home';R();say('Você saiu da conta')}
 async function delAccount(){
   try{await api('/rest/v1/rpc/delete_my_account',{method:'POST',body:{}},await tok());
     setSess(null);S=def();saveLocal();clean();delAcc=false;run=null;tab='home';R();say('Conta excluída')}
@@ -327,10 +369,12 @@ async function authInit(){
       await loggedIn('E-mail confirmado');return
     }catch(e){amsg=tr(e.message);amode='in';tab='auth';R();return}
   }
-  if(sess)await syncNow(false)}
+  if(sess){await syncNow(false);if(window.ShapeUpBilling){try{const b=await window.ShapeUpBilling.initForUser(sess.user.id);onBillingStatus(b)}catch(e){console.warn('RevenueCat init:',e)}}}}
 addEventListener('online',()=>{if(sess&&dirty())push()});
 
+window.addEventListener('shapeup-billing-ready',async()=>{if(sess&&window.ShapeUpBilling){try{const b=await window.ShapeUpBilling.initForUser(sess.user.id);onBillingStatus(b)}catch(e){console.warn('RevenueCat init:',e)}}});
 R();authInit();
 </script>
+<script type="module" src="/src/billing.js"></script>
 </body>
 </html>
