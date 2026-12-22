@@ -70,6 +70,10 @@ nav button.on{color:var(--lime)}
 .theme-choice .swatch{display:block;width:28px;height:28px;border-radius:50%;margin:0 auto 7px;border:2px solid var(--line)}
 .theme-choice.selected{outline:2px solid var(--lime);border-color:var(--lime)}
 .theme-choice.locked{opacity:.72}
+.color-wheel-wrap{display:flex;align-items:center;gap:14px;margin-top:14px;padding:12px;border:1px solid var(--line);border-radius:14px;background:var(--card)}
+.color-wheel{position:relative;display:block;width:62px;height:62px;flex:none;border-radius:50%;background:conic-gradient(#ff3030,#ff9a00,#faff00,#35df45,#00d5d5,#287bff,#9a35ff,#f02bba,#ff3030);cursor:pointer;box-shadow:0 0 0 2px var(--card),0 0 0 3px var(--line)}
+.color-wheel:after{content:"";position:absolute;inset:13px;border-radius:50%;background:var(--card);border:1px solid var(--line);pointer-events:none}
+.color-wheel input{position:absolute;inset:0;width:100%;height:100%;opacity:0;cursor:pointer;border:0;padding:0}
 .setting-row{display:flex;align-items:center;justify-content:space-between;gap:14px;padding:12px 0;border-bottom:1px solid var(--line)}
 .setting-row:last-child{border-bottom:0}
 .setting-row input[type=checkbox]{width:22px;height:22px;accent-color:var(--lime);flex:none}
@@ -168,8 +172,9 @@ const THEME_PRESETS={
  graphite:{bg:'#08090b',card:'#17191d',line:'#30343a',lime:'#aeb4bc',tx:'#c4c8ce',mut:'#858c96',nav:'#101216',input:'#111419',btnText:'#111317',warnBg:'#191b1f',warnBorder:'#444a53',scheme:'dark'}
 };
 const mkDark=a=>({bg:'#0a0b0c',card:'#151719',line:'#272b2e',lime:a,tx:'#f5f7f8',mut:'#9aa3a8',nav:'#0e1012',input:'#0f1113',btnText:'#0b0b0c',warnBg:'#171814',warnBorder:'#4d4a2a',scheme:'dark'});
-Object.assign(THEME_PRESETS,{orange:mkDark('#fb923c'),teal:mkDark('#2dd4bf'),pink:mkDark('#f472b6'),red:mkDark('#f87171')});
-const PREMIUM_THEMES=['purple','gold','pink','red'];
+Object.assign(THEME_PRESETS,{orange:mkDark('#fb923c'),teal:mkDark('#2dd4bf'),pink:mkDark('#f472b6'),red:mkDark('#b91c1c')});
+const PREMIUM_THEMES=['purple','gold','pink','red','custom'];
+if(appSettings.customColor)THEME_PRESETS.custom=mkDark(appSettings.customColor);
 function saveSettings(){try{localStorage.setItem(SETTINGS_KEY,JSON.stringify(appSettings))}catch(e){} applyTheme();}
 function applyTheme(){
  const key=THEME_PRESETS[appSettings.theme]?appSettings.theme:'lime';
@@ -184,6 +189,11 @@ function applyTheme(){
  const zA=document.getElementById('app');if(zA){const z=[1,1.12,1.25][appSettings.text||0]||1;zA.style.zoom=z===1?'':z}
  document.body.classList.toggle('noanim',appSettings.anim===false);
   document.body.classList.toggle('theme-gold',appSettings.theme==='gold');
+}
+function chooseCustomColor(color){
+ if(!hasPremiumAccess()){say('A roda de cores é exclusiva do Premium.');go('premium');return}
+ if(!/^#[0-9a-f]{6}$/i.test(color))return;
+ appSettings.customColor=color;THEME_PRESETS.custom=mkDark(color);appSettings.theme='custom';saveSettings();R();say('Sua cor personalizada foi aplicada!');
 }
 function chooseTheme(key){
  if(!THEME_PRESETS[key])return;
@@ -355,7 +365,7 @@ function exportData(){
   }catch(e){say('Não foi possível exportar neste navegador.')}
 }
 function vSettings(){
-  const themes=[['lime','Verde-limão','#C6FF42',false],['blue','Azul','#60a5fa',false],['orange','Laranja','#fb923c',false],['teal','Turquesa','#2dd4bf',false],['white','Claro','#ffffff',false],['graphite','Grafite','#aeb4bc',false],['purple','Roxo','#c084fc',true],['gold','Dourado','#d6ad55',true],['pink','Rosa','#f472b6',true],['red','Vermelho','#f87171',true]];
+  const themes=[['lime','Verde-limão','#C6FF42',false],['blue','Azul','#60a5fa',false],['orange','Laranja','#fb923c',false],['teal','Turquesa','#2dd4bf',false],['white','Claro','#ffffff',false],['graphite','Grafite','#aeb4bc',false],['purple','Roxo','#c084fc',true],['gold','Dourado','#d6ad55',true],['pink','Rosa','#f472b6',true],['red','Vermelho escuro','#b91c1c',true]];
   const g=goalsOf();
   const opt=(arr,cur)=>arr.map(v=>'<option value="'+v+'"'+(+cur===v?' selected':'')+'>'+v+'</option>').join('');
   const sel=(k,arr)=>'<select style="width:92px" aria-label="'+k+'" onchange="setGoal(\''+k+'\',this.value)">'+opt(arr,g[k])+'</select>';
@@ -366,6 +376,7 @@ function vSettings(){
   h+='<h2>Metas</h2><div class="card"><label class="setting-row"><span><b>Treinos por semana</b><br><small class="mut">Anel de treinos</small></span>'+sel('treinos',[1,2,3,4,5,6,7])+'</label><label class="setting-row"><span><b>Minutos por semana</b><br><small class="mut">Anel de minutos</small></span>'+sel('min',[30,60,90,120,150,180,240,300,420,600])+'</label><label class="setting-row"><span><b>Meta de ofensiva (dias)</b><br><small class="mut">Anel de ofensiva</small></span>'+sel('streak',[3,7,14,21,30,60,100])+'</label></div>';
   h+='<h2>Aparência</h2><div class="card"><b>Cor do aplicativo</b><p class="mut" style="margin:4px 0 0">As cores com ✦ são do Premium.</p><div class="theme-grid">'
    +themes.map(([id,name,color,locked])=>'<button class="theme-choice '+(appSettings.theme===id?'selected':'')+(locked?' locked':'')+'" data-theme="'+id+'" onclick="chooseTheme(this.dataset.theme)"><span class="swatch" style="background:'+color+'"></span>'+name+(locked?'<br><small>✦ Premium</small>':'')+'</button>').join('')+'</div>'
+   +'<div class="color-wheel-wrap"><label class="color-wheel" title="Escolher qualquer cor"><input type="color" value="'+(appSettings.customColor||'#7c3aed')+'" aria-label="Escolher uma cor personalizada" onchange="chooseCustomColor(this.value)"></label><div><b>Roda de cores ✦</b><p class="mut" style="margin:3px 0 0;font-size:12px">Escolha qualquer cor. Recurso Premium.</p></div></div>'
    +'<p style="margin:18px 0 8px"><b>Tamanho do texto</b></p><div class="chips" style="margin:0">'+['Normal','Grande','Maior'].map((n,i)=>'<button class="chip'+((appSettings.text||0)===i?' on':'')+'" onclick="setText('+i+')">'+n+'</button>').join('')+'</div>'
    +'<label class="setting-row" style="margin-top:8px"><span><b>Animações</b><br><small class="mut">Efeitos ao tocar e ao trocar de tela.</small></span><input type="checkbox" '+(appSettings.anim!==false?'checked':'')+' name="anim" onchange="toggleSetting(this.name,this.checked)"></label></div>';
   h+='<h2>Sons e vibração</h2><div class="card"><label class="setting-row"><span><b>Efeitos sonoros</b><br><small class="mut">Som discreto ao tocar nos botões.</small></span><input type="checkbox" '+(appSettings.sound?'checked':'')+' name="sound" onchange="toggleSetting(this.name,this.checked)"></label>'
