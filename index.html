@@ -73,6 +73,43 @@ nav button.on{color:var(--lime)}
 .setting-row{display:flex;align-items:center;justify-content:space-between;gap:14px;padding:12px 0;border-bottom:1px solid var(--line)}
 .setting-row:last-child{border-bottom:0}
 .setting-row input[type=checkbox]{width:22px;height:22px;accent-color:var(--lime);flex:none}
+.topbar{display:flex;align-items:center;justify-content:space-between;margin:0 0 16px}
+.brand{display:flex;align-items:center;gap:10px;font-weight:800;font-size:18px;letter-spacing:-.01em}
+.brand img{width:34px;height:34px;border-radius:10px}
+.tb-actions{display:flex;gap:8px;align-items:center}
+.iconbtn{width:42px;height:42px;border-radius:50%;border:1px solid var(--line);background:var(--card);color:var(--tx);font:700 18px Archivo,system-ui,sans-serif;cursor:pointer;display:grid;place-items:center;padding:0}
+.avatar{width:42px;height:42px;border-radius:50%;display:grid;place-items:center;font:800 18px Archivo,system-ui,sans-serif;color:#0a0d0b;border:0;cursor:pointer;padding:0}
+.avatar.big{width:72px;height:72px;font-size:30px;cursor:default}
+.pill{display:inline-block;padding:3px 10px;border-radius:99px;font-size:12px;font-weight:800;background:var(--lime);color:var(--btn-tx)}
+.rings{display:grid;grid-template-columns:1fr 1fr;gap:16px 10px}
+.rg{display:flex;flex-direction:column;align-items:center;text-align:center;gap:1px}
+.rg svg{width:104px;height:104px}
+.rg b{font-size:14px;margin-top:4px}
+.rg span{font-size:12px;color:var(--mut)}
+.rgf{transition:stroke-dashoffset .6s ease}
+.anim-in .rgf{animation:rgfill .95s ease-out}
+@keyframes rgfill{from{stroke-dashoffset:var(--c)}}
+.anim-in{animation:fadein .3s ease-out}
+@keyframes fadein{from{opacity:0}to{opacity:1}}
+.pop{position:fixed;width:120px;height:120px;border-radius:50%;pointer-events:none;z-index:60;background:var(--tx);opacity:.28;transform:translate(-50%,-50%) scale(0);animation:popb .55s ease-out forwards}
+@keyframes popb{to{transform:translate(-50%,-50%) scale(1);opacity:0}}
+.btn,.chip,.theme-choice,.iconbtn,.avatar,nav button{transition:transform .12s ease,background .2s,border-color .2s}
+.btn:active,.chip:active,.theme-choice:active,.iconbtn:active,.avatar:not(.big):active,nav button:active{transform:scale(.94)}
+.card.tap{transition:transform .12s ease,border-color .2s}
+.card.tap:active{transform:scale(.985)}
+.ck.pop-in{animation:ckpop .4s cubic-bezier(.2,1.7,.4,1)}
+@keyframes ckpop{0%{transform:scale(.55)}100%{transform:scale(1)}}
+.toast{animation:toastin .25s ease-out}
+@keyframes toastin{from{opacity:0;transform:translateY(12px)}to{opacity:1;transform:none}}
+.noanim *,.noanim *::before,.noanim *::after{animation:none!important;transition:none!important}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+.sect{display:flex;align-items:center;gap:12px;padding:15px 0;border-bottom:1px solid var(--line);cursor:pointer}
+.sect:last-child{border:0}
+.sect .ar{margin-left:auto;color:var(--mut);font-size:22px}
+nav button.hide{display:none}
+.pol h2{font-size:17px;margin:22px 0 6px}
+.pol p,.pol li{font-size:15px;line-height:1.55;color:var(--tx)}
+.pol ul{padding-left:20px;margin:0 0 10px}
 </style>
 </head>
 <body>
@@ -83,7 +120,7 @@ nav button.on{color:var(--lime)}
 <button data-t="diary" onclick="go('diary')"><b>✓</b>Diário</button>
 <button data-t="prog" onclick="go('prog')"><b>▥</b>Evolução</button>
 <button data-t="premium" onclick="go('premium')"><b>✦</b>Premium</button>
-<button data-t="settings" onclick="go('settings')"><b>⚙</b>Ajustes</button>
+<button data-t="admin" class="hide" onclick="go('admin')"><b>⚑</b>Admin</button>
 </nav>
 <script>
 const K='shapeup.v1';
@@ -94,7 +131,7 @@ const W=[
 {id:'w4',t:'Força com peso do corpo',lv:'Intermediário',m:30,loc:'Casa',eq:'Nenhum',d:'3 voltas, com descanso curto entre os exercícios.',ex:[['Agachamento livre','15 repetições','Agachamento na cadeira'],['Flexão de braço','10 repetições','Flexão com joelhos apoiados'],['Afundo alternado','10 por perna','Apoie a mão em uma parede'],['Prancha','30 s','Joelhos apoiados']]},
 {id:'w5',t:'Circuito intenso',lv:'Avançado',m:35,loc:'Academia ou casa',eq:'Halteres (opcional)',d:'4 voltas, com 60 s de descanso entre voltas.',ex:[['Agachamento com salto','12 repetições','Agachamento sem salto (baixo impacto)'],['Flexão','15 repetições','Flexão com joelhos apoiados'],['Remada com halter','12 por lado','Garrafa cheia como peso'],['Escalador (mountain climber)','30 s','Marcha em prancha alta, sem correr']]}
 ];
-const def=()=>({name:'',habits:[{id:'h1',t:'Beber água'},{id:'h2',t:'Caminhar'},{id:'h3',t:'Alongar'}],log:{},meals:{},sessions:[],plan:{week:{}},coach:null});
+const def=()=>({name:'',habits:[{id:'h1',t:'Beber água'},{id:'h2',t:'Caminhar'},{id:'h3',t:'Alongar'}],log:{},meals:{},sessions:[],plan:{week:{}},coach:null,goals:{treinos:3,min:90,streak:7},avatar:''});
 function load(){try{const r=localStorage.getItem(K);if(r)return Object.assign(def(),JSON.parse(r))}catch(e){}return def()}
 function saveLocal(){try{localStorage.setItem(K,JSON.stringify(S))}catch(e){}}
 function save(){saveLocal();markDirty()}
@@ -103,7 +140,7 @@ let S=load(),tab='home',openW=null,filt='Todos',run=null,wipe=false,toast='';
 const hasPremiumAccess=()=>premiumActive||premiumServer;
 
 const SETTINGS_KEY='shapeup.settings.v1';
-const DEFAULT_SETTINGS={theme:'lime',sound:false,volume:65,alarm:false};
+const DEFAULT_SETTINGS={theme:'lime',sound:false,volume:65,alarm:false,anim:true,vibe:false,text:0};
 let appSettings=(()=>{try{const v={...DEFAULT_SETTINGS,...JSON.parse(localStorage.getItem(SETTINGS_KEY)||'{}')};delete v.vibration;return v}catch(e){return {...DEFAULT_SETTINGS}}})();
 const THEME_PRESETS={
  lime:{bg:'#090B0A',card:'#141916',line:'#252d28',lime:'#C6FF42',tx:'#F5F7F4',mut:'#93a097',nav:'#0d110f',input:'#0e1210',btnText:'#0a0d0b',warnBg:'#12170d',warnBorder:'#4a5a20',scheme:'dark'},
@@ -112,10 +149,13 @@ const THEME_PRESETS={
  white:{bg:'#f5f6f8',card:'#ffffff',line:'#dce0e6',lime:'#303640',tx:'#171a20',mut:'#69717d',nav:'#ffffff',input:'#ffffff',btnText:'#ffffff',warnBg:'#fff7e8',warnBorder:'#e6c98f',scheme:'light'},
  gold:{bg:'#100e0a',card:'#1d1910',line:'#45391e',lime:'#d6ad55',tx:'#fff9eb',mut:'#b8aa8e',nav:'#17130b',input:'#17130b',btnText:'#1b1609',warnBg:'#211b0e',warnBorder:'#675329',scheme:'dark'}
 };
+const mkDark=a=>({bg:'#0a0b0c',card:'#151719',line:'#272b2e',lime:a,tx:'#f5f7f8',mut:'#9aa3a8',nav:'#0e1012',input:'#0f1113',btnText:'#0b0b0c',warnBg:'#171814',warnBorder:'#4d4a2a',scheme:'dark'});
+Object.assign(THEME_PRESETS,{orange:mkDark('#fb923c'),teal:mkDark('#2dd4bf'),pink:mkDark('#f472b6'),red:mkDark('#f87171')});
+const PREMIUM_THEMES=['purple','gold','pink','red'];
 function saveSettings(){try{localStorage.setItem(SETTINGS_KEY,JSON.stringify(appSettings))}catch(e){} applyTheme();}
 function applyTheme(){
  const key=THEME_PRESETS[appSettings.theme]?appSettings.theme:'lime';
- if((key==='purple'||key==='gold')&&!hasPremiumAccess())appSettings.theme='lime';
+ if(PREMIUM_THEMES.includes(key)&&!hasPremiumAccess())appSettings.theme='lime';
  const t=THEME_PRESETS[appSettings.theme]||THEME_PRESETS.lime, r=document.documentElement.style;
  r.setProperty('--bg',t.bg);r.setProperty('--card',t.card);r.setProperty('--line',t.line);r.setProperty('--lime',t.lime);r.setProperty('--tx',t.tx);r.setProperty('--mut',t.mut);r.setProperty('--btn-tx',t.btnText||'#0a0d0b');r.setProperty('--nav-bg',t.nav);r.setProperty('--input-bg',t.input);r.setProperty('--warn-bg',t.warnBg||t.card);r.setProperty('--warn-border',t.warnBorder||t.line);
  document.querySelector('meta[name="theme-color"]')?.setAttribute('content',t.bg);
@@ -123,10 +163,12 @@ function applyTheme(){
  document.body.style.background=t.bg;document.body.style.color=t.tx;
  document.querySelector('nav')?.style.setProperty('background',t.nav);
  document.querySelectorAll('input,select').forEach(x=>{x.style.background=t.input;x.style.color=t.tx});
+ const zA=document.getElementById('app');if(zA){const z=[1,1.12,1.25][appSettings.text||0]||1;zA.style.zoom=z===1?'':z}
+ document.body.classList.toggle('noanim',appSettings.anim===false);
 }
 function chooseTheme(key){
  if(!THEME_PRESETS[key])return;
- if((key==='purple'||key==='gold')&&!hasPremiumAccess()){say('Essa cor é exclusiva do Premium.');go('premium');return}
+ if(PREMIUM_THEMES.includes(key)&&!hasPremiumAccess()){say('Essa cor é exclusiva do Premium.');go('premium');return}
  appSettings.theme=key;saveSettings();R();say('Tema atualizado!');
 }
 let audioContext=null;
@@ -165,30 +207,18 @@ const warnBox='<div class="card warn">Interrompa o exercício se sentir enjoo, d
 
 function actDays(){const s=new Set(S.sessions.map(x=>x.d));for(const k in S.log){if((S.log[k]||[]).some(id=>S.habits.some(h=>h.id===id)))s.add(k)}return s}
 function streak(){const a=actDays();let n=0,i=a.has(TD())?0:1;while(a.has(ds(back(i)))){n++;i++}let best=0,c=0,prev=null;for(const k of [...a].sort()){if(prev){const p=prev.split('-').map(Number);c=ds(new Date(p[0],p[1]-1,p[2]+1))===k?c+1:1}else c=1;best=Math.max(best,c);prev=k}return{n,best,today:a.has(TD()),a}}
-function go(t){tab=t;openW=null;wipe=false;R();scrollTo(0,0)}
+function go(t){tab=t;openW=null;wipe=false;revokeAsk=false;animNext=true;if(t==='admin'&&isAdmin)loadAdminList();R();scrollTo(0,0)}
 function R(){
   applyTheme();
-  $('app').innerHTML=({home:vHome,work:vWork,diary:vDiary,prog:vProg,auth:vAuth,premium:vPremium,programs:vPrograms,reports:vReports,planner:vPlanner,settings:vSettings,coach:vCoach})[tab]()+(toast?'<div class="toast">'+esc(toast)+'</div>':'');
+  const views={home:vHome,work:vWork,diary:vDiary,prog:vProg,auth:vAuth,premium:vPremium,programs:vPrograms,reports:vReports,planner:vPlanner,settings:vSettings,coach:vCoach,admin:vAdmin,policy:vPolicy};
+  const A=$('app');
+  A.innerHTML=topBar()+(views[tab]||vHome)()+(toast?'<div class="toast">'+esc(toast)+'</div>':'');
   document.querySelectorAll('nav button').forEach(b=>b.classList.toggle('on',b.dataset.t===tab));
+  const ab=document.querySelector('nav [data-t="admin"]');if(ab)ab.classList.toggle('hide',!isAdmin);
+  if(animNext){animNext=false;A.classList.remove('anim-in');void A.offsetWidth;A.classList.add('anim-in');clearTimeout(animT);animT=setTimeout(()=>A.classList.remove('anim-in'),1000)}
 }
 function say(m){toast=m;R();setTimeout(()=>{toast='';R()},2200)}
 
-function vHome(){
-  const n=S.habits.length,d=doneToday(),pct=n?Math.round(d/n*100):0;
-  const wkCount=S.sessions.filter(s=>s.d>=ds(back(6))).length;
-  const sug=W[0];
-  let h='<h1>'+(S.name?'Olá, '+esc(S.name):'Olá')+'</h1><p class="mut">Seu corpo. Seu ritmo. Sua evolução.</p>';
-  h+=accountCard();
-  if(!S.name)h+='<div class="card"><p>Como podemos te chamar?</p><div class="row"><input id="nm" placeholder="Seu nome" maxlength="30"><button class="btn sm" onclick="saveName()">Salvar</button></div><p class="mut" style="margin:8px 0 0">O nome fica apenas neste aparelho. Pode pular.</p></div>';
-  const st=streak();
-  const msg=st.n===0?'Marque um hábito ou conclua um treino hoje para começar.':st.today?'Hoje já contou. Maior sequência: '+st.best+(st.best===1?' dia.':' dias.'):'Hoje ainda não contou. Marque um hábito ou conclua um treino para manter a sequência.';
-  const dots=[6,5,4,3,2,1,0].map(n=>{const d=back(n);return '<div><i class="'+(st.a.has(ds(d))?'on':'')+'"></i>'+d.toLocaleDateString('pt-BR',{weekday:'narrow'})+'</div>'}).join('');
-  h+='<div class="card"><b style="font-size:40px;line-height:1;color:var(--lime)">'+st.n+'</b> <b>'+(st.n===1?'dia':'dias')+' de ofensiva</b><p class="mut" style="margin:8px 0 12px">'+msg+'</p><div class="dots">'+dots+'</div><p class="mut" style="font-size:13px;margin:10px 0 0">Dia ativo: pelo menos 1 hábito marcado ou 1 treino concluído.</p></div>';
-  h+='<div class="card tap" onclick="go(\'diary\')"><b>Hábitos de hoje</b><p class="mut" style="margin:2px 0 0">'+d+' de '+n+' concluídos</p><div class="bar"><i style="width:'+pct+'%"></i></div></div>';
-  h+='<div class="card tap" onclick="go(\'prog\')"><b>Treinos nos últimos 7 dias</b><p class="mut" style="margin:2px 0 0">'+wkCount+(wkCount===1?' sessão concluída':' sessões concluídas')+'</p></div>';
-  h+='<h2>Sugestão de treino</h2><div class="card tap" onclick="openWork(\''+sug.id+'\')"><b>'+esc(sug.t)+'</b><p class="mut" style="margin:2px 0 0">'+sug.lv+' · '+sug.m+' min · '+esc(sug.loc)+'</p></div>';
-  return h+warnBox;
-}
 function saveName(){const v=$('nm').value.trim();if(v){S.name=v;save();R()}}
 function openWork(id){tab='work';openW=id;R();scrollTo(0,0)}
 
@@ -224,7 +254,7 @@ setInterval(()=>{const e=$('tm');if(e&&run){const elapsed=el();e.textContent=fmt
 function vDiary(){
   const t=TD(),done=S.log[t]||[],meals=S.meals[t]||[];
   let h='<h1>Diário de hoje</h1><h2 style="margin-top:14px">Hábitos</h2><div class="card">';
-  h+=S.habits.length?S.habits.map(x=>'<div class="hab"><button class="ck'+(done.includes(x.id)?' on':'')+'" aria-label="Marcar '+esc(x.t)+'" onclick="tog(\''+x.id+'\')">'+(done.includes(x.id)?'✓':'')+'</button><span>'+esc(x.t)+'</span><button class="x" aria-label="Remover '+esc(x.t)+'" onclick="delHab(\''+x.id+'\')">×</button></div>').join(''):'<p class="mut">Nenhum hábito ainda. Adicione o primeiro abaixo.</p>';
+  h+=S.habits.length?S.habits.map(x=>'<div class="hab"><button class="ck'+(done.includes(x.id)?' on':'')+(popId===x.id?' pop-in':'')+'" aria-label="Marcar '+esc(x.t)+'" onclick="tog(\''+x.id+'\')">'+(done.includes(x.id)?'✓':'')+'</button><span>'+esc(x.t)+'</span><button class="x" aria-label="Remover '+esc(x.t)+'" onclick="delHab(\''+x.id+'\')">×</button></div>').join(''):'<p class="mut">Nenhum hábito ainda. Adicione o primeiro abaixo.</p>';
   h+='<div class="row" style="margin-top:12px"><input id="nh" placeholder="Novo hábito" maxlength="40"><button class="btn sm" onclick="addHab()">Adicionar</button></div></div>';
   h+='<h2>Refeições</h2><div class="card">';
   h+=meals.length?meals.map((m,i)=>'<div class="hab"><span><b>'+esc(m.type)+'</b><br><span class="mut">'+esc(m.desc)+'</span></span><button class="x" aria-label="Remover refeição" onclick="delMeal('+i+')">×</button></div>').join(''):'<p class="mut">Nenhuma refeição registrada hoje.</p>';
@@ -232,35 +262,220 @@ function vDiary(){
   h+='<h2>Planejamento da semana</h2><div class="card"><b>Organize seus próximos 7 dias</b><p class="mut" style="margin-top:5px">Veja uma prévia do planejamento semanal e organize sua rotina de treinos.</p><button class="btn ghost" onclick="go(\'planner\')">'+(hasPremiumAccess()?'Abrir planejamento':'Conhecer planejamento ✦ PREMIUM')+'</button>'+(hasPremiumAccess()?'':'<p class="mut" style="font-size:12px;margin-bottom:0">O planejamento completo é um recurso Premium.</p>')+'</div>';
   return h+'<p class="mut">Este diário é só um registro pessoal. Ele não faz recomendações nem substitui um nutricionista.</p>';
 }
-function tog(id){const t=TD();let a=S.log[t]||[];a=a.includes(id)?a.filter(x=>x!==id):a.concat(id);S.log[t]=a;save();R()}
+function tog(id){const t=TD();let a=S.log[t]||[];a=a.includes(id)?a.filter(x=>x!==id):a.concat(id);S.log[t]=a;popId=id;save();R();setTimeout(()=>{popId=''},500)}
 function addHab(){const v=$('nh').value.trim();if(!v)return;S.habits.push({id:'h'+Date.now(),t:v});save();R()}
 function delHab(id){S.habits=S.habits.filter(h=>h.id!==id);save();R()}
 function addMeal(){const v=$('md').value.trim();if(!v)return;const t=TD();(S.meals[t]=S.meals[t]||[]).push({type:$('mt').value,desc:v});save();R()}
 function delMeal(i){S.meals[TD()].splice(i,1);save();R()}
 
-function vSettings(){
- const themes=[['lime','Verde-limão','#C6FF42',false],['blue','Azul','#60a5fa',false],['white','Branco','#ffffff',false],['purple','Roxo','#c084fc',true],['gold','Dourado','#d6ad55',true]];
- let h='<h1>Configurações</h1><p class="mut">Personalize a aparência e os efeitos do ShapeUp. Tudo é opcional.</p>';
- h+='<h2>Aparência</h2><div class="card"><b>Cor do aplicativo</b><p class="mut" style="margin:4px 0 0">Escolha seu tema favorito.</p><div class="theme-grid">'+themes.map(([id,name,color,locked])=>'<button class="theme-choice '+(appSettings.theme===id?'selected':'')+(locked?' locked':'')+'" data-theme="'+id+'" onclick="chooseTheme(this.dataset.theme)"><span class="swatch" style="background:'+color+'"></span>'+name+(locked?'<br><small>✦ Premium</small>':'')+'</button>').join('')+'</div><p class="mut" style="margin:10px 0 0">Roxo e dourado são temas Premium. Verde-limão, azul e branco são gratuitos.</p></div>';
- h+='<h2>Áudio</h2><div class="card"><label class="setting-row"><span><b>Efeitos sonoros</b><br><small class="mut">Som discreto ao tocar nos botões.</small></span><input type="checkbox" '+(appSettings.sound?'checked':'')+' name="sound" onchange="toggleSetting(this.name,this.checked)"></label><label class="setting-row"><span><b>Alarme ao terminar o cronômetro</b><br><small class="mut">Toca quando o treino atingir a duração prevista.</small></span><input type="checkbox" '+(appSettings.alarm?'checked':'')+' name="alarm" onchange="toggleSetting(this.name,this.checked)"></label><div style="margin-top:14px"><label for="shapeup-volume" data-volume-label>Volume · '+Math.round(appSettings.volume)+'%</label><input id="shapeup-volume" type="range" min="0" max="100" step="5" value="'+Math.round(appSettings.volume)+'" style="width:100%;accent-color:var(--lime)" oninput="setVolume(this.value)"></div><button class="btn ghost" style="margin-top:12px;width:100%" data-no-feedback onclick="playTone(740,.2);setTimeout(()=>playTone(880,.2),260)">Testar som</button></div>';
- h+='<p class="mut">O alarme toca uma vez quando o cronômetro atingir a duração prevista do treino. O volume controla os efeitos sonoros e o alarme.</p>';
- return h;
+/* ===== Atualização grande: topo, perfil, metas, ajustes, políticas, admin ===== */
+let animNext=false,animT=null,popId='',policyKey='privacidade';
+const CONTATO_SUPORTE=''; // coloque aqui um e-mail ou WhatsApp de suporte (fica público)
+const AVATAR_COLORS=['#C6FF42','#60a5fa','#fb923c','#f472b6','#2dd4bf','#c084fc','#f87171','#fbbf24'];
+const avatarColor=()=>S.avatar||AVATAR_COLORS[0];
+const initial=()=>((S.name||'').trim().charAt(0).toUpperCase())||'?';
+const goalsOf=()=>Object.assign({treinos:3,min:90,streak:7},S.goals||{});
+
+function topBar(){
+  return '<div class="topbar"><div class="brand"><img src="icon-192.png" alt="" width="34" height="34">ShapeUp</div><div class="tb-actions">'
+   +(hasPremiumAccess()?'<span class="pill">✦ Premium</span>':'')
+   +'<button class="avatar" aria-label="Perfil" onclick="go(\'settings\')" style="background:'+avatarColor()+'">'+esc(initial())+'</button>'
+   +'<button class="iconbtn" aria-label="Ajustes" onclick="go(\'settings\')">⚙</button></div></div>';
 }
+
+function ring(val,max,color,label,sub){
+  const c=2*Math.PI*34,p=max>0?Math.min(1,val/max):0;
+  return '<div class="rg"><svg viewBox="0 0 88 88" role="img" aria-label="'+esc(label)+': '+val+' de '+max+'"><circle cx="44" cy="44" r="34" fill="none" stroke="var(--line)" stroke-width="9"/><circle class="rgf" cx="44" cy="44" r="34" fill="none" stroke="'+color+'" stroke-width="9" stroke-linecap="round" stroke-dasharray="'+c.toFixed(1)+'" stroke-dashoffset="'+(c*(1-p)).toFixed(1)+'" transform="rotate(-90 44 44)" style="--c:'+c.toFixed(1)+'"/><text x="44" y="'+(val>=100?48:50)+'" text-anchor="middle" font-size="'+(val>=100?18:22)+'" font-weight="800" fill="var(--tx)">'+val+'</text></svg><b>'+esc(label)+'</b><span>'+esc(sub)+'</span></div>';
+}
+function weekStats(){const from=ds(back(6)),ss=S.sessions.filter(s=>s.d>=from);return{n:ss.length,min:ss.reduce((a,s)=>a+(+s.m||0),0)}}
+function ringsHtml(){
+  const g=goalsOf(),w=weekStats(),st=streak(),n=S.habits.length,d=doneToday();
+  return '<div class="rings">'
+   +ring(w.n,g.treinos,'var(--lime)','Treinos','na semana · meta '+g.treinos)
+   +ring(d,Math.max(n,1),'#4da3ff','Hábitos','hoje · de '+n)
+   +ring(w.min,g.min,'#ff9f43','Minutos','na semana · meta '+g.min)
+   +ring(st.n,g.streak,'#c77dff','Ofensiva','dias · meta '+g.streak)
+   +'</div>';
+}
+function greeting(){const h=new Date().getHours();return h<12?'Bom dia':h<18?'Boa tarde':'Boa noite'}
+function sugestao(){const pool=hasPremiumAccess()?W:W.filter(w=>w.lv==='Iniciante');return pool[new Date().getDate()%pool.length]}
+function isStandalone(){try{return window.matchMedia('(display-mode: standalone)').matches||navigator.standalone===true}catch(e){return false}}
+function hintGone(){try{return localStorage.getItem('shapeup.hint')==='1'}catch(e){return false}}
+function hideHint(){try{localStorage.setItem('shapeup.hint','1')}catch(e){}R()}
+function installHint(){
+  if(isStandalone()||hintGone())return '';
+  return '<div class="card"><b>Instale na tela inicial</b><p class="mut" style="margin:4px 0 10px">Android: menu ⋮ do Chrome &gt; Instalar app. iPhone: botão de compartilhar do Safari &gt; Adicionar à Tela de Início.</p><button class="btn ghost" onclick="hideHint()">Entendi</button></div>';
+}
+
+function vHome(){
+  const st=streak();
+  const msg=st.n===0?'Marque um hábito ou conclua um treino hoje para começar.':st.today?'Hoje já contou. Maior sequência: '+st.best+(st.best===1?' dia.':' dias.'):'Hoje ainda não contou. Marque um hábito ou conclua um treino para manter a sequência.';
+  const dots=[6,5,4,3,2,1,0].map(n=>{const d=back(n);return '<div><i class="'+(st.a.has(ds(d))?'on':'')+'"></i>'+d.toLocaleDateString('pt-BR',{weekday:'narrow'})+'</div>'}).join('');
+  let h='<h1>'+greeting()+(S.name?', '+esc(S.name):'')+'</h1><p class="mut">Seu corpo. Seu ritmo. Sua evolução.</p>';
+  h+=accountCard();
+  if(!S.name)h+='<div class="card"><p>Como podemos te chamar?</p><div class="row"><input id="nm" placeholder="Seu nome" maxlength="30"><button class="btn sm" onclick="saveName()">Salvar</button></div><p class="mut" style="margin:8px 0 0">O nome fica neste aparelho (e na sua conta, se você tiver uma). Pode pular.</p></div>';
+  h+=installHint();
+  h+='<h2 style="margin-top:18px">Suas metas</h2><div class="card">'+ringsHtml()+'<button class="btn ghost" onclick="go(\'settings\')">Ajustar metas</button></div>';
+  h+='<div class="card"><b style="font-size:40px;line-height:1;color:var(--lime)">'+st.n+'</b> <b>'+(st.n===1?'dia':'dias')+' de ofensiva</b><p class="mut" style="margin:8px 0 12px">'+msg+'</p><div class="dots">'+dots+'</div><p class="mut" style="font-size:13px;margin:10px 0 0">Dia ativo: pelo menos 1 hábito marcado ou 1 treino concluído.</p></div>';
+  const sug=sugestao();
+  h+='<h2>Sugestão de treino</h2><div class="card tap" onclick="openWork(\''+sug.id+'\')"><b>'+esc(sug.t)+'</b><p class="mut" style="margin:2px 0 0">'+sug.lv+' · '+sug.m+' min · '+esc(sug.loc)+'</p></div>';
+  return h+warnBox;
+}
+
+/* ---- Ajustes (perfil, metas, aparência, políticas) ---- */
+function saveProfileName(){const el=$('pn');S.name=el?el.value.trim():S.name;save();say('Nome salvo')}
+function setAvatar(c){S.avatar=c;save();R()}
+function setGoal(k,v){S.goals=goalsOf();S.goals[k]=+v;save();R()}
+function setText(i){appSettings.text=i;saveSettings();R()}
+function exportData(){
+  try{
+    const payload={exportado_em:new Date().toISOString(),conta:sess?sess.user.email:null,dados:S};
+    const b=new Blob([JSON.stringify(payload,null,2)],{type:'application/json'}),a=document.createElement('a');
+    a.href=URL.createObjectURL(b);a.download='shapeup-meus-dados.json';document.body.appendChild(a);a.click();a.remove();
+    setTimeout(()=>URL.revokeObjectURL(a.href),3000);say('Arquivo gerado');
+  }catch(e){say('Não foi possível exportar neste navegador.')}
+}
+function vSettings(){
+  const themes=[['lime','Verde-limão','#C6FF42',false],['blue','Azul','#60a5fa',false],['orange','Laranja','#fb923c',false],['teal','Turquesa','#2dd4bf',false],['white','Claro','#ffffff',false],['purple','Roxo','#c084fc',true],['gold','Dourado','#d6ad55',true],['pink','Rosa','#f472b6',true],['red','Vermelho','#f87171',true]];
+  const g=goalsOf();
+  const opt=(arr,cur)=>arr.map(v=>'<option value="'+v+'"'+(+cur===v?' selected':'')+'>'+v+'</option>').join('');
+  const sel=(k,arr)=>'<select style="width:92px" aria-label="'+k+'" onchange="setGoal(\''+k+'\',this.value)">'+opt(arr,g[k])+'</select>';
+  let h='<h1>Ajustes</h1><p class="mut">Perfil, metas, aparência e privacidade. Tudo é opcional.</p>';
+  h+='<h2>Perfil</h2><div class="card"><div class="row" style="align-items:center;gap:14px"><div class="avatar big" style="background:'+avatarColor()+';flex:none">'+esc(initial())+'</div><div style="min-width:0"><b>'+esc(S.name||'Sem nome')+'</b><p class="mut" style="margin:2px 0 6px;overflow-wrap:anywhere">'+(sess?esc(sess.user.email):'Sem conta conectada')+'</p><span class="pill">'+(hasPremiumAccess()?'✦ Premium':'Plano grátis')+'</span></div></div>'
+   +'<label style="display:block;font-weight:600;margin-top:16px">Nome<input id="pn" maxlength="30" value="'+esc(S.name||'')+'" placeholder="Como quer ser chamado" style="margin-top:6px"></label><button class="btn" onclick="saveProfileName()">Salvar nome</button>'
+   +'<p class="mut" style="margin:16px 0 8px">Cor do avatar</p><div class="row" style="gap:8px;flex-wrap:wrap">'+AVATAR_COLORS.map(c=>'<button class="avatar" aria-label="Cor do avatar" data-c="'+c+'" onclick="setAvatar(this.dataset.c)" style="background:'+c+';flex:none;'+(avatarColor()===c?'outline:3px solid var(--tx);outline-offset:2px':'')+'"></button>').join('')+'</div></div>';
+  h+='<h2>Metas</h2><div class="card"><label class="setting-row"><span><b>Treinos por semana</b><br><small class="mut">Anel de treinos</small></span>'+sel('treinos',[1,2,3,4,5,6,7])+'</label><label class="setting-row"><span><b>Minutos por semana</b><br><small class="mut">Anel de minutos</small></span>'+sel('min',[30,60,90,120,150,180,240,300,420,600])+'</label><label class="setting-row"><span><b>Meta de ofensiva (dias)</b><br><small class="mut">Anel de ofensiva</small></span>'+sel('streak',[3,7,14,21,30,60,100])+'</label></div>';
+  h+='<h2>Aparência</h2><div class="card"><b>Cor do aplicativo</b><p class="mut" style="margin:4px 0 0">As cores com ✦ são do Premium.</p><div class="theme-grid">'
+   +themes.map(([id,name,color,locked])=>'<button class="theme-choice '+(appSettings.theme===id?'selected':'')+(locked?' locked':'')+'" data-theme="'+id+'" onclick="chooseTheme(this.dataset.theme)"><span class="swatch" style="background:'+color+'"></span>'+name+(locked?'<br><small>✦ Premium</small>':'')+'</button>').join('')+'</div>'
+   +'<p style="margin:18px 0 8px"><b>Tamanho do texto</b></p><div class="chips" style="margin:0">'+['Normal','Grande','Maior'].map((n,i)=>'<button class="chip'+((appSettings.text||0)===i?' on':'')+'" onclick="setText('+i+')">'+n+'</button>').join('')+'</div>'
+   +'<label class="setting-row" style="margin-top:8px"><span><b>Animações</b><br><small class="mut">Efeitos ao tocar e ao trocar de tela.</small></span><input type="checkbox" '+(appSettings.anim!==false?'checked':'')+' name="anim" onchange="toggleSetting(this.name,this.checked)"></label></div>';
+  h+='<h2>Sons e vibração</h2><div class="card"><label class="setting-row"><span><b>Efeitos sonoros</b><br><small class="mut">Som discreto ao tocar nos botões.</small></span><input type="checkbox" '+(appSettings.sound?'checked':'')+' name="sound" onchange="toggleSetting(this.name,this.checked)"></label>'
+   +'<label class="setting-row"><span><b>Alarme do cronômetro</b><br><small class="mut">Toca quando o treino atinge a duração prevista.</small></span><input type="checkbox" '+(appSettings.alarm?'checked':'')+' name="alarm" onchange="toggleSetting(this.name,this.checked)"></label>'
+   +'<label class="setting-row"><span><b>Vibração ao tocar</b><br><small class="mut">Só funciona em aparelhos que permitem.</small></span><input type="checkbox" '+(appSettings.vibe?'checked':'')+' name="vibe" onchange="toggleSetting(this.name,this.checked)"></label>'
+   +'<div style="padding:12px 0 0"><span class="mut" data-volume-label>Volume · '+appSettings.volume+'%</span><input type="range" min="0" max="100" value="'+appSettings.volume+'" aria-label="Volume" oninput="setVolume(this.value)" style="margin-top:8px;padding:0"></div></div>';
+  h+='<h2>Conta e dados</h2><div class="card">'+dataInfo()+'<button class="btn ghost" onclick="exportData()">Exportar meus dados</button>'
+   +(wipe?'<button class="btn" onclick="wipeAll()">Confirmar: apagar tudo</button><button class="btn ghost" onclick="wipe=false;R()">Cancelar</button>':'<button class="btn ghost" onclick="wipe=true;R()">Apagar todos os meus dados</button>')+'</div>';
+  const rows=[['privacidade','Política de Privacidade'],['termos','Termos de Uso'],['reembolso','Política de Reembolso'],['saude','Avisos de saúde']];
+  h+='<h2>Políticas</h2><div class="card">'+rows.map(([k,n])=>'<div class="sect" role="button" tabindex="0" onclick="openPolicy(\''+k+'\')"><b>'+n+'</b><span class="ar">›</span></div>').join('')+'</div>';
+  h+='<h2>Sobre</h2><div class="card"><b>ShapeUp</b><p class="mut" style="margin:4px 0 0">Seu corpo. Seu ritmo. Sua evolução.<br>Versão de dezembro de 2026.</p></div>';
+  return h;
+}
+
+/* ---- Políticas ---- */
+const contatoTxt=()=>CONTATO_SUPORTE?esc(CONTATO_SUPORTE):'um canal de contato será divulgado no próprio aplicativo';
+const POL={
+privacidade:{t:'Política de Privacidade',h:()=>`
+<p>Esta política explica quais dados o ShapeUp usa e quais são os seus direitos, conforme a Lei Geral de Proteção de Dados (LGPD).</p>
+<h2>1. Quais dados usamos</h2>
+<ul><li><b>Sem conta:</b> tudo fica só no navegador do seu aparelho. Nada é enviado para um servidor.</li>
+<li><b>Com conta:</b> e-mail, senha (guardada de forma protegida pelo serviço de autenticação; o ShapeUp não enxerga a senha), nome (opcional), hábitos, refeições registradas, treinos concluídos, metas, ajustes, plano de treino gerado e status Premium.</li>
+<li><b>Treino personalizado:</b> idade, peso e altura são usados na hora para montar o plano e <b>não são salvos</b>. O plano gerado é salvo na sua conta e pode indicar, por exemplo, que foram usados exercícios de baixo impacto.</li></ul>
+<p>Informações sobre o corpo e a saúde são dados sensíveis. Informe só o que quiser e lembre que pode apagá-los quando desejar.</p>
+<h2>2. Para que usamos</h2>
+<p>Para o app funcionar, sincronizar seus dados entre aparelhos, liberar o Premium e dar suporte. Não vendemos seus dados e não os usamos para publicidade.</p>
+<h2>3. Com quem compartilhamos</h2>
+<ul><li><b>Supabase:</b> autenticação e armazenamento dos dados da conta.</li>
+<li><b>GitHub Pages:</b> hospedagem do site.</li>
+<li><b>Google Fonts:</b> carrega as fontes de texto; o Google pode receber o seu endereço IP.</li>
+<li><b>Pix:</b> o pagamento é feito no aplicativo do seu banco. Não recebemos dados de cartão ou de conta. Quem recebe o Pix vê seu nome e a mensagem escrita.</li></ul>
+<h2>4. Segurança</h2>
+<p>A conexão usa HTTPS e cada conta só acessa os próprios dados. Nenhum sistema é totalmente imune a falhas, por isso use uma senha forte e não a compartilhe.</p>
+<h2>5. Seus direitos</h2>
+<p>Você pode pedir confirmação de que tratamos seus dados, acesso, correção, portabilidade, eliminação e informações sobre compartilhamento, e pode retirar o consentimento. Em Ajustes &gt; Conta e dados você mesmo pode exportar seus dados, apagá-los e excluir a conta.</p>
+<h2>6. Por quanto tempo guardamos</h2>
+<p>Enquanto a conta existir. Ao excluir a conta, apagamos os dados da nuvem. Cópias de segurança do provedor podem permanecer por um período limitado.</p>
+<h2>7. Idade</h2>
+<p>O ShapeUp é voltado a maiores de 18 anos. Menores de idade só devem usar o app com autorização e acompanhamento de um responsável.</p>
+<h2>8. Mudanças e contato</h2>
+<p>Esta política pode mudar; a data da última atualização aparece no topo. Para falar sobre seus dados: ${contatoTxt()}.</p>`},
+termos:{t:'Termos de Uso',h:()=>`
+<p>Ao usar o ShapeUp, você concorda com estes termos.</p>
+<h2>1. O que é o ShapeUp</h2>
+<p>Um aplicativo para organizar treinos, hábitos e refeições. Os treinos e as sugestões são gerais e <b>não substituem</b> médico, nutricionista ou educador físico. O conteúdo está em evolução.</p>
+<h2>2. Saúde e segurança</h2>
+<p>Se tiver dor, lesão, doença ou dúvida, consulte um profissional antes de treinar. Interrompa o exercício se sentir dor, tontura ou mal-estar. O ShapeUp não promete emagrecimento, ganho de massa ou qualquer resultado. Você é responsável pela forma como usa as informações.</p>
+<h2>3. Conta</h2>
+<p>Use dados verdadeiros, mantenha sua senha em segredo e não use a conta de outra pessoa. O uso é voltado a maiores de 18 anos; menores só com acompanhamento de um responsável.</p>
+<h2>4. Premium</h2>
+<p>O Premium é um pagamento único de R$ 19,90, feito por Pix, e fica ligado ao e-mail da conta. A liberação é manual, feita depois que o pagamento é conferido, e pode levar um tempo. O valor pode mudar para novas compras.</p>
+<h2>5. Uso adequado</h2>
+<p>Não tente burlar o Premium, copiar o conteúdo para revender, acessar dados de outras pessoas ou prejudicar o funcionamento do app. Podemos suspender contas que descumprirem isso.</p>
+<h2>6. Disponibilidade</h2>
+<p>O app é oferecido no estado em que está e pode ficar indisponível ou mudar. Isso não afeta direitos garantidos por lei ao consumidor.</p>
+<h2>7. Reembolso</h2>
+<p>Veja a Política de Reembolso.</p>
+<h2>8. Lei e contato</h2>
+<p>Valem as leis do Brasil. Dúvidas: ${contatoTxt()}.</p>`},
+reembolso:{t:'Política de Reembolso',h:()=>`
+<p>O Premium é um pagamento único, sem renovação automática.</p>
+<h2>Arrependimento</h2>
+<p>Você pode pedir o reembolso em até <b>7 dias</b> depois do pagamento, sem precisar explicar o motivo.</p>
+<h2>Depois de 7 dias</h2>
+<p>Analisamos caso a caso, por exemplo cobrança em duplicidade ou um problema que impeça o uso do Premium.</p>
+<h2>Como pedir</h2>
+<p>Entre em contato informando o e-mail da conta e o dia do pagamento: ${contatoTxt()}.</p>
+<h2>Como devolvemos</h2>
+<p>O valor volta pelo mesmo meio do pagamento (Pix), em prazo razoável. Quando o reembolso é feito, o Premium da conta é retirado.</p>`},
+saude:{t:'Avisos de saúde',h:()=>`
+<p>O ShapeUp ajuda a organizar a rotina. Ele não faz diagnóstico, tratamento nem prescrição.</p>
+<ul><li>Consulte um médico antes de começar se tiver doença, dor, lesão, pressão alta, diabetes, problema no coração, se estiver grávida ou em dúvida.</li>
+<li>Pare se sentir dor, tontura, falta de ar forte ou mal-estar.</li>
+<li>Comece devagar e respeite seus limites. Cada pessoa responde de um jeito.</li>
+<li>O treino personalizado é uma sugestão geral montada por regras do app, e não uma avaliação profissional. Ele não é gerado para menores de 18 anos nem para quem informa condição de saúde.</li>
+<li>O diário de refeições é só um registro e não dá orientação nutricional.</li>
+<li>Os treinos do app ainda não foram revisados por um profissional de educação física.</li></ul>`}
+};
+function openPolicy(k){policyKey=k;tab='policy';animNext=true;R();scrollTo(0,0)}
+function vPolicy(){const p=POL[policyKey]||POL.privacidade;return '<button class="back" onclick="go(\'settings\')">‹ Voltar aos ajustes</button><h1>'+p.t+'</h1><p class="mut">Última atualização: 22 de dezembro de 2026</p><div class="pol">'+p.h()+'</div>'}
+
+/* ---- Aba Admin ---- */
+let adminList=null,adminListErr='';
+async function loadAdminList(){
+  if(!sess)return;
+  try{const r=await api('/rest/v1/rpc/admin_list_premium',{method:'POST',body:{}},await tok());adminList=Array.isArray(r)?r:[];adminListErr=''}
+  catch(e){adminListErr=tr(e.message)}
+  if(tab==='admin')R();
+}
+function adminUse(e){adminEmail=e;R()}
+function adminListCard(){
+  let h='<h2>Contas Premium</h2><div class="card">';
+  if(adminListErr)h+='<p class="mut" style="margin:0 0 8px">Não foi possível carregar a lista: '+esc(adminListErr)+'</p>';
+  else if(adminList===null)h+='<p class="mut" style="margin:0 0 8px">Carregando…</p>';
+  else if(!adminList.length)h+='<p class="mut" style="margin:0 0 8px">Nenhuma conta Premium ainda.</p>';
+  else h+='<p class="mut">'+adminList.length+(adminList.length===1?' conta':' contas')+' (até as 50 mais recentes)</p>'+adminList.map(x=>'<div class="hab"><span style="min-width:0"><b style="overflow-wrap:anywhere">'+esc(x.email)+'</b><br><span class="mut">'+esc(String(x.granted_at||'').slice(0,10).split('-').reverse().join('/'))+(x.note?' · '+esc(x.note):'')+'</span></span><button class="btn ghost sm" data-e="'+esc(x.email)+'" onclick="adminUse(this.dataset.e)">Usar</button></div>').join('');
+  return h+'<button class="btn ghost" onclick="loadAdminList()">Atualizar lista</button></div>';
+}
+function vAdmin(){
+  if(!isAdmin)return '<h1>Administração</h1><div class="card"><p class="mut" style="margin:0">Acesso restrito a administradores.</p></div>';
+  return '<h1>Administração</h1><p class="mut">Libere ou retire o Premium de uma conta e veja quem já é Premium.</p>'+adminCard().replace('<h2>Administração</h2>','<h2>Premium de uma conta</h2>')+adminListCard();
+}
+
+/* ---- Toque: bolinha que se expande ---- */
+function spawnPop(x,y){
+  if(appSettings.anim===false)return;
+  const s=document.createElement('span');s.className='pop';s.style.left=x+'px';s.style.top=y+'px';
+  document.body.appendChild(s);setTimeout(()=>s.remove(),650);
+}
+document.addEventListener('pointerdown',e=>{
+  const b=e.target&&e.target.closest?e.target.closest('.btn,.chip,.card.tap,nav button,.ck,.theme-choice,.iconbtn,.avatar,.sect,.x'):null;
+  if(!b||b.disabled)return;
+  spawnPop(e.clientX,e.clientY);
+  if(appSettings.vibe&&navigator.vibrate){try{navigator.vibrate(8)}catch(_){}}
+},{passive:true});
 
 function vProg(){
   const days=[6,5,4,3,2,1,0].map(n=>{const d=back(n),k=ds(d);return{k,l:d.toLocaleDateString('pt-BR',{weekday:'short'}).replace('.',''),m:S.sessions.filter(s=>s.d===k).reduce((a,s)=>a+s.m,0),h:(S.log[k]||[]).filter(id=>S.habits.some(x=>x.id===id)).length}});
   const mx=Math.max(1,...days.map(d=>d.m)),n=S.habits.length;
   const hp=n?Math.round(days.reduce((a,d)=>a+d.h/n,0)/7*100):0;
   const tot=S.sessions.reduce((a,s)=>a+s.m,0);
-  let h='<h1>Evolução</h1><div class="row"><div class="card"><b style="font-size:26px">'+S.sessions.length+'</b><p class="mut" style="margin:0">sessões no total</p></div><div class="card"><b style="font-size:26px">'+tot+'</b><p class="mut" style="margin:0">minutos treinados</p></div></div>';
+  let h='<h1>Evolução</h1><div class="card">'+ringsHtml()+'</div><div class="row"><div class="card"><b style="font-size:26px">'+S.sessions.length+'</b><p class="mut" style="margin:0">sessões no total</p></div><div class="card"><b style="font-size:26px">'+tot+'</b><p class="mut" style="margin:0">minutos treinados</p></div></div>';
   h+='<h2 style="margin-top:14px">Minutos por dia</h2><div class="card"><div class="chart">'+days.map(d=>'<div><i class="'+(d.m?'':'z')+'" style="height:'+Math.round(d.m/mx*80)+'%" title="'+d.m+' min"></i>'+d.l+'</div>').join('')+'</div></div>';
   h+='<div class="card"><b>Hábitos nos últimos 7 dias</b><p class="mut" style="margin:2px 0 0">Média de '+hp+'% concluídos</p><div class="bar"><i style="width:'+hp+'%"></i></div></div>';
   h+='<h2>Histórico</h2>';
   h+=S.sessions.length?'<div class="card">'+S.sessions.slice(-10).reverse().map(s=>'<div class="hab"><span><b>'+esc(s.t)+'</b><br><span class="mut">'+s.d.split('-').reverse().slice(0,2).join('/')+' · '+s.m+' min</span></span></div>').join('')+'</div>':'<div class="card"><p class="mut" style="margin:0">Nenhum treino concluído ainda. Conclua uma sessão na aba Treinos.</p></div>';
   h+='<div class="card"><b>Relatórios detalhados</b><p class="mut" style="margin:5px 0 10px">Acompanhe médias, frequência e seus hábitos com mais detalhes.</p><button class="btn ghost" onclick="go(\'reports\')">'+(hasPremiumAccess()?'Abrir relatórios':'Ver relatórios ✦ PREMIUM')+'</button></div>';
-  h+='<h2>Seus dados</h2><div class="card">'+dataInfo();
-  h+=wipe?'<button class="btn" onclick="wipeAll()">Confirmar: apagar tudo</button><button class="btn ghost" onclick="wipe=false;R()">Cancelar</button>':'<button class="btn ghost" onclick="wipe=true;R()">Apagar todos os meus dados</button>';
-  return h+'</div>';
+  h+='<div class="card tap" onclick="go(\'settings\')"><b>Dados e conta</b><p class="mut" style="margin:4px 0 0">Exportar, apagar dados e gerenciar a conta ficam em Ajustes.</p></div>';
+  return h;
 }
 
 const PREMIUM_PROGRAMS=[
@@ -372,7 +587,7 @@ async function redeemCode(){
 function vPremiumBase(){
   return vPremiumInner();
 }
-function vPremium(){return vPremiumBase()+personalCard()+adminCard()}
+function vPremium(){return vPremiumBase()+personalCard()}
 function vPremiumInner(){
   let h='<button class="back" onclick="go(\'home\')">‹ Voltar</button><div style="text-align:center;padding:14px 0 20px"><div style="font-size:42px;color:var(--lime)">✦</div><p class="mut" style="letter-spacing:2px;font-weight:800;color:var(--lime)">SHAPEUP PREMIUM</p><h1 style="margin-top:8px">Sua evolução sem limites.</h1><p class="mut" style="margin-top:10px">Mais ferramentas para manter sua rotina ativa e consistente.</p></div>';
   if(!sess){h+='<div class="card"><b>Entre para assinar</b><p class="mut" style="margin-top:6px">Crie uma conta ou entre para vincular sua assinatura ao seu perfil ShapeUp e restaurá-la em outros aparelhos.</p><button class="btn" onclick="authGo(\'in\')">Entrar</button><button class="btn ghost" onclick="authGo(\'up\')">Criar conta</button></div>';}
@@ -518,7 +733,7 @@ function adminRead(){const el=$('ae2');if(el)adminEmail=el.value.trim();return a
 async function adminGrant(){
   const v=adminRead();revokeAsk=false;if(!v||adminBusy)return;adminBusy=true;
   try{const r=await api('/rest/v1/rpc/admin_grant_premium',{method:'POST',body:{p_email:v}},await tok());
-    if(r==='ok'){say('Premium liberado para '+v);adminEmail=''}else say('Não achei conta com esse e-mail. A pessoa precisa criar a conta primeiro.')}
+    if(r==='ok'){say('Premium liberado para '+v);adminEmail='';loadAdminList()}else say('Não achei conta com esse e-mail. A pessoa precisa criar a conta primeiro.')}
   catch(e){say('Não foi possível liberar: '+tr(e.message))}
   adminBusy=false;
 }
@@ -527,7 +742,7 @@ async function adminRevoke(){
   if(!revokeAsk){revokeAsk=true;R();return}
   revokeAsk=false;adminBusy=true;
   try{const r=await api('/rest/v1/rpc/admin_revoke_premium',{method:'POST',body:{p_email:v}},await tok());
-    if(r==='ok'){say('Premium removido de '+v);adminEmail='';if(sess&&v.toLowerCase()===String(sess.user.email).toLowerCase())await checkPremiumServer(false)}
+    if(r==='ok'){say('Premium removido de '+v);adminEmail='';loadAdminList();if(sess&&v.toLowerCase()===String(sess.user.email).toLowerCase())await checkPremiumServer(false)}
     else if(r==='not_premium')say('Essa conta não era Premium.');
     else say('Não achei conta com esse e-mail.')}
   catch(e){say('Não foi possível remover: '+tr(e.message))}
@@ -565,7 +780,7 @@ function tr(m){m=String(m);const L=m.toLowerCase();
   if(L.includes('not confirmed'))return 'Confirme seu e-mail pelo link que enviamos.';
   if(L.includes('already registered'))return 'Este e-mail já tem conta. Use Entrar.';
   if(L.includes('rate limit')||L.includes('too many'))return 'Muitas tentativas ou e-mails enviados. Tente de novo mais tarde.';
-  if(L.includes('admin_revoke_premium')||L.includes('admin_grant_premium'))return 'A função do painel ainda não existe no banco. Rode o SQL do administrador.';
+  if(L.includes('admin_revoke_premium')||L.includes('admin_grant_premium')||L.includes('admin_list_premium'))return 'A função do painel ainda não existe no banco. Rode o SQL do administrador.';
   if(L.includes('delete_my_account'))return 'A função de exclusão ainda não foi criada no banco.';
   if(L.includes('password')&&L.includes('least'))return 'A senha precisa ter pelo menos 6 caracteres.';
   if(L.includes('email')&&L.includes('invalid'))return 'E-mail inválido.';
@@ -597,7 +812,7 @@ async function pull(){
   const r=await api('/rest/v1/app_data?select=data&user_id=eq.'+sess.user.id,{},t);
   return r&&r[0]?r[0].data:null}
 function merge(a,b){
-  const r=def();r.name=a.name||b.name;r.coach=a.coach||b.coach;r.plan=Object.assign({week:{}},b.plan||{},a.plan||{});
+  const r=def();r.name=a.name||b.name;r.coach=a.coach||b.coach;r.goals=Object.assign({},r.goals,b.goals||{},a.goals||{});r.avatar=a.avatar||b.avatar||'';r.plan=Object.assign({week:{}},b.plan||{},a.plan||{});
   const hm=new Map();[...(a.habits||[]),...(b.habits||[])].forEach(h=>hm.set(h.id,h));r.habits=[...hm.values()];
   for(const src of [a.log||{},b.log||{}])for(const k in src)r.log[k]=[...new Set([...(r.log[k]||[]),...src[k]])];
   for(const src of [a.meals||{},b.meals||{}])for(const k in src){r.meals[k]=r.meals[k]||[];src[k].forEach(m=>{if(!r.meals[k].some(x=>x.type===m.type&&x.desc===m.desc))r.meals[k].push(m)})}
