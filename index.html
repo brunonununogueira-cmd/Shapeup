@@ -502,15 +502,28 @@ function coachEntry(){
 }
 
 let isAdmin=false,adminBusy=false;
+let adminEmail='',revokeAsk=false;
 function adminCard(){
   if(!isAdmin)return '';
-  return '<h2>Administração</h2><div class="card"><b>Liberar Premium</b><p class="mut" style="margin:6px 0 10px">Depois de conferir o Pix no app do banco, digite o e-mail da conta da pessoa. Ela precisa já ter criado a conta no app.</p><input id="ae2" type="email" placeholder="E-mail da conta" autocapitalize="off" style="margin-bottom:8px"><button class="btn" '+(adminBusy?'disabled ':'')+'onclick="adminGrant()">Liberar Premium</button></div>';
+  return '<h2>Administração</h2><div class="card"><b>Premium de uma conta</b><p class="mut" style="margin:6px 0 10px">Para liberar, confira o Pix no app do banco e digite o e-mail da conta. A pessoa precisa já ter criado a conta no app. Tirar Premium serve para testes ou reembolsos.</p><input id="ae2" type="email" placeholder="E-mail da conta" autocapitalize="off" value="'+esc(adminEmail)+'" style="margin-bottom:8px"><button class="btn" '+(adminBusy?'disabled ':'')+'onclick="adminGrant()">Liberar Premium</button>'+(revokeAsk?'<button class="btn" style="background:#ff6b5e" onclick="adminRevoke()">Confirmar: tirar Premium</button><button class="btn ghost" onclick="revokeAsk=false;R()">Cancelar</button>':'<button class="btn ghost" '+(adminBusy?'disabled ':'')+'onclick="adminRevoke()">Tirar Premium</button>')+'</div>';
 }
+function adminRead(){const el=$('ae2');if(el)adminEmail=el.value.trim();return adminEmail}
 async function adminGrant(){
-  const el=$('ae2');const v=el?el.value.trim():'';if(!v||adminBusy)return;adminBusy=true;
+  const v=adminRead();revokeAsk=false;if(!v||adminBusy)return;adminBusy=true;
   try{const r=await api('/rest/v1/rpc/admin_grant_premium',{method:'POST',body:{p_email:v}},await tok());
-    say(r==='ok'?'Premium liberado para '+v:'Não achei conta com esse e-mail. A pessoa precisa criar a conta primeiro.')}
+    if(r==='ok'){say('Premium liberado para '+v);adminEmail=''}else say('Não achei conta com esse e-mail. A pessoa precisa criar a conta primeiro.')}
   catch(e){say('Não foi possível liberar: '+tr(e.message))}
+  adminBusy=false;
+}
+async function adminRevoke(){
+  const v=adminRead();if(!v||adminBusy)return;
+  if(!revokeAsk){revokeAsk=true;R();return}
+  revokeAsk=false;adminBusy=true;
+  try{const r=await api('/rest/v1/rpc/admin_revoke_premium',{method:'POST',body:{p_email:v}},await tok());
+    if(r==='ok'){say('Premium removido de '+v);adminEmail='';if(sess&&v.toLowerCase()===String(sess.user.email).toLowerCase())await checkPremiumServer(false)}
+    else if(r==='not_premium')say('Essa conta não era Premium.');
+    else say('Não achei conta com esse e-mail.')}
+  catch(e){say('Não foi possível remover: '+tr(e.message))}
   adminBusy=false;
 }
 async function checkPremiumServer(show){
@@ -545,6 +558,7 @@ function tr(m){m=String(m);const L=m.toLowerCase();
   if(L.includes('not confirmed'))return 'Confirme seu e-mail pelo link que enviamos.';
   if(L.includes('already registered'))return 'Este e-mail já tem conta. Use Entrar.';
   if(L.includes('rate limit')||L.includes('too many'))return 'Muitas tentativas ou e-mails enviados. Tente de novo mais tarde.';
+  if(L.includes('admin_revoke_premium')||L.includes('admin_grant_premium'))return 'A função do painel ainda não existe no banco. Rode o SQL do administrador.';
   if(L.includes('delete_my_account'))return 'A função de exclusão ainda não foi criada no banco.';
   if(L.includes('password')&&L.includes('least'))return 'A senha precisa ter pelo menos 6 caracteres.';
   if(L.includes('email')&&L.includes('invalid'))return 'E-mail inválido.';
