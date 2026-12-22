@@ -110,6 +110,23 @@ nav button.hide{display:none}
 .pol h2{font-size:17px;margin:22px 0 6px}
 .pol p,.pol li{font-size:15px;line-height:1.55;color:var(--tx)}
 .pol ul{padding-left:20px;margin:0 0 10px}
+
+/* ShapeUp: acabamento especial do tema Premium Ouro */
+body.theme-gold .btn:not(.ghost),
+body.theme-gold .chip.on,
+body.theme-gold .theme-choice.selected {
+  background: linear-gradient(115deg,#9b6b08 0%,#f5c52e 20%,#fff1a1 38%,#d99b08 57%,#ffe36a 76%,#a87308 100%);
+  color: #211600;
+  border: 1px solid #ffe58a;
+  box-shadow: 0 0 10px rgba(255,205,45,.24), inset 0 1px 0 rgba(255,255,255,.62);
+}
+body.theme-gold .btn:not(.ghost) { text-shadow: 0 1px 0 rgba(255,255,255,.28); }
+body.theme-gold .btn:not(.ghost):active,
+body.theme-gold .chip.on:active { filter: brightness(1.12); }
+body.theme-gold .card.tap:active,
+body.theme-gold .theme-choice.selected { border-color:#ffe58a; }
+body.theme-gold nav button.active,
+body.theme-gold nav button[aria-current="page"] { color:#ffd43b; }
 </style>
 </head>
 <body>
@@ -147,7 +164,8 @@ const THEME_PRESETS={
  blue:{bg:'#080d16',card:'#111c2d',line:'#263750',lime:'#60a5fa',tx:'#f4f7fb',mut:'#9aabc0',nav:'#0c1523',input:'#0c1726',btnText:'#07111f',warnBg:'#172337',warnBorder:'#355174',scheme:'dark'},
  purple:{bg:'#100b18',card:'#1c1427',line:'#382746',lime:'#c084fc',tx:'#faf5ff',mut:'#b6a3c7',nav:'#160f20',input:'#160f20',btnText:'#190d24',warnBg:'#21162d',warnBorder:'#59416d',scheme:'dark'},
  white:{bg:'#f5f6f8',card:'#ffffff',line:'#dce0e6',lime:'#303640',tx:'#171a20',mut:'#69717d',nav:'#ffffff',input:'#ffffff',btnText:'#ffffff',warnBg:'#fff7e8',warnBorder:'#e6c98f',scheme:'light'},
- gold:{bg:'#100e0a',card:'#1d1910',line:'#45391e',lime:'#d6ad55',tx:'#fff9eb',mut:'#b8aa8e',nav:'#17130b',input:'#17130b',btnText:'#1b1609',warnBg:'#211b0e',warnBorder:'#675329',scheme:'dark'}
+ gold:{bg:'#100d05',card:'#211a0b',line:'#6b5018',lime:'#ffd43b',tx:'#fff9e8',mut:'#c9b77f',nav:'#181204',input:'#181204',btnText:'#241700',warnBg:'#261d08',warnBorder:'#a77a18',scheme:'dark'},
+ graphite:{bg:'#08090b',card:'#17191d',line:'#30343a',lime:'#aeb4bc',tx:'#c4c8ce',mut:'#858c96',nav:'#101216',input:'#111419',btnText:'#111317',warnBg:'#191b1f',warnBorder:'#444a53',scheme:'dark'}
 };
 const mkDark=a=>({bg:'#0a0b0c',card:'#151719',line:'#272b2e',lime:a,tx:'#f5f7f8',mut:'#9aa3a8',nav:'#0e1012',input:'#0f1113',btnText:'#0b0b0c',warnBg:'#171814',warnBorder:'#4d4a2a',scheme:'dark'});
 Object.assign(THEME_PRESETS,{orange:mkDark('#fb923c'),teal:mkDark('#2dd4bf'),pink:mkDark('#f472b6'),red:mkDark('#f87171')});
@@ -165,6 +183,7 @@ function applyTheme(){
  document.querySelectorAll('input,select').forEach(x=>{x.style.background=t.input;x.style.color=t.tx});
  const zA=document.getElementById('app');if(zA){const z=[1,1.12,1.25][appSettings.text||0]||1;zA.style.zoom=z===1?'':z}
  document.body.classList.toggle('noanim',appSettings.anim===false);
+  document.body.classList.toggle('theme-gold',appSettings.theme==='gold');
 }
 function chooseTheme(key){
  if(!THEME_PRESETS[key])return;
@@ -336,7 +355,7 @@ function exportData(){
   }catch(e){say('Não foi possível exportar neste navegador.')}
 }
 function vSettings(){
-  const themes=[['lime','Verde-limão','#C6FF42',false],['blue','Azul','#60a5fa',false],['orange','Laranja','#fb923c',false],['teal','Turquesa','#2dd4bf',false],['white','Claro','#ffffff',false],['purple','Roxo','#c084fc',true],['gold','Dourado','#d6ad55',true],['pink','Rosa','#f472b6',true],['red','Vermelho','#f87171',true]];
+  const themes=[['lime','Verde-limão','#C6FF42',false],['blue','Azul','#60a5fa',false],['orange','Laranja','#fb923c',false],['teal','Turquesa','#2dd4bf',false],['white','Claro','#ffffff',false],['graphite','Grafite','#aeb4bc',false],['purple','Roxo','#c084fc',true],['gold','Dourado','#d6ad55',true],['pink','Rosa','#f472b6',true],['red','Vermelho','#f87171',true]];
   const g=goalsOf();
   const opt=(arr,cur)=>arr.map(v=>'<option value="'+v+'"'+(+cur===v?' selected':'')+'>'+v+'</option>').join('');
   const sel=(k,arr)=>'<select style="width:92px" aria-label="'+k+'" onchange="setGoal(\''+k+'\',this.value)">'+opt(arr,g[k])+'</select>';
