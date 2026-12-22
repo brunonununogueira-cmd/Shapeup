@@ -324,10 +324,17 @@ async function copyTxt(t,m){
   catch(e){say('Não foi possível copiar. Tente de novo.')}
 }
 function pixMsg(){return 'Premium ShapeUp '+(sess?sess.user.email:'')}
+let msgCopied=false,pixWarn=false;
+async function copyPixManual(){
+  pixWarn=!msgCopied;
+  await copyTxt(PIX_MANUAL,pixWarn?'Código copiado. Não esqueça a mensagem com seu e-mail!':'Código Pix copiado!');
+  R();
+}
+async function copyMsgManual(){msgCopied=true;pixWarn=false;await copyTxt(pixMsg(),'Mensagem copiada!');R()}
 function manualPayCard(){
-  return '<div class="card"><b>Como assinar</b><p class="mut" style="margin:6px 0 0">Pagamento único de '+PRECO_PREMIUM+'. A liberação é manual.</p>'
-  +'<div class="ex"><b>1. Pague por Pix</b><span class="mut">No app do seu banco, escolha Pix, depois “copia e cola”, e cole o código. Confira o valor e o nome do recebedor antes de confirmar.</span><button class="btn" onclick="copyTxt(PIX_MANUAL,\'Código Pix copiado!\')">Copiar código Pix</button></div>'
-  +'<div class="ex"><b>2. Escreva esta mensagem no Pix</b><span class="mut">No campo de mensagem ou descrição do Pix, escreva exatamente o texto abaixo. É assim que sabemos qual conta liberar.</span><p style="margin:8px 0;padding:10px;border-radius:10px;background:var(--input-bg);overflow-wrap:anywhere;user-select:all">'+esc(pixMsg())+'</p><button class="btn ghost" onclick="copyTxt(pixMsg(),\'Mensagem copiada!\')">Copiar mensagem</button></div>'
+  return '<div class="card"><b>Como assinar</b><p class="mut" style="margin:6px 0 0">Pagamento único de '+PRECO_PREMIUM+'. A liberação é manual.</p><p class="mut" style="margin:6px 0 0">Conta conectada: <b>'+esc(sess?sess.user.email:'')+'</b>. A mensagem do Pix usa o e-mail desta conta.</p>'
+  +'<div class="ex"><b>1. Pague por Pix</b><span class="mut">No app do seu banco, escolha Pix, depois “copia e cola”, e cole o código. Confira o valor e o nome do recebedor antes de confirmar.</span><button class="btn" onclick="copyPixManual()">Copiar código Pix</button>'+(pixWarn?'<div class="card warn" style="margin:10px 0 0"><b>Atenção</b><p style="margin:6px 0 0">Antes de pagar, copie a mensagem do passo 2 e escreva ela no campo de mensagem do Pix. Sem ela, não conseguimos saber qual conta liberar.</p></div>':'')+'</div>'
+  +'<div class="ex"><b>2. Escreva esta mensagem no Pix</b><span class="mut">No campo de mensagem ou descrição do Pix, escreva exatamente o texto abaixo. É assim que sabemos qual conta liberar.</span><p style="margin:8px 0;padding:10px;border-radius:10px;background:var(--input-bg);overflow-wrap:anywhere;user-select:all">'+esc(pixMsg())+'</p><button class="btn ghost" onclick="copyMsgManual()">Copiar mensagem</button></div>'
   +'<div class="ex"><b>3. Aguarde a liberação</b><span class="mut">Pode demorar um tempinho: o Premium é liberado manualmente depois que o pagamento for conferido. Depois, abra o app e toque em Atualizar status.</span><button class="btn ghost" onclick="refreshPremium()">Atualizar status</button></div>'
   +(PIX_CONTATO?'<p class="mut" style="font-size:13px;margin:12px 0 0">Se o seu banco não deixar escrever mensagem, envie o comprovante com o e-mail da conta para '+esc(PIX_CONTATO)+'.</p>':'<p class="mut" style="font-size:13px;margin:12px 0 0">Use o mesmo e-mail com que você entrou no app.</p>')+'</div>';
 }
