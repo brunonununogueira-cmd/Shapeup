@@ -495,7 +495,7 @@ async function deleteAdminAccount(userId,email){
  if(!confirm('Excluir definitivamente a conta '+email+'? Esta ação não pode ser desfeita.'))return;
  try{
   const t=await tok();
-  const r=await fetch(SB+'/functions/v1/admin-delete-user',{method:'POST',headers:{apikey:KEY,Authorization:'Bearer '+t,'Content-Type':'application/json'},body:JSON.stringify({user_id:userId})});
+  const r=await fetch(SB+'/functions/v1/smart-service',{method:'POST',headers:{apikey:KEY,Authorization:'Bearer '+t,'Content-Type':'application/json'},body:JSON.stringify({user_id:userId})});
   const j=await r.json().catch(()=>({}));
   if(!r.ok)throw new Error(j.error||'Falha ao excluir conta.');
   say('Conta excluída.');adminSearchResults=adminSearchResults.filter(x=>x.user_id!==userId);R();
