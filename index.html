@@ -158,7 +158,8 @@ function saveLocal(){try{localStorage.setItem(K,JSON.stringify(S))}catch(e){}}
 function save(){saveLocal();markDirty()}
 let S=load(),tab='home',openW=null,filt='Todos',run=null,wipe=false,toast='';
 // Versão de publicação: nenhum recurso Premium é liberado por modo de teste.
-const hasPremiumAccess=()=>premiumActive||premiumServer;
+let premiumPending=false,premiumRequestId=null,premiumRequestBusy=false,adminRequests=[],adminRequestsErr='',adminPopupDismissed='';
+const hasPremiumAccess=()=>premiumActive||premiumServer||premiumPending;
 
 const SETTINGS_KEY='shapeup.settings.v1';
 const DEFAULT_SETTINGS={theme:'lime',sound:false,volume:65,alarm:false,anim:true,vibe:false,text:0};
@@ -242,6 +243,10 @@ function R(){
   const views={home:vHome,work:vWork,diary:vDiary,prog:vProg,auth:vAuth,premium:vPremium,programs:vPrograms,reports:vReports,planner:vPlanner,settings:vSettings,coach:vCoach,admin:vAdmin,policy:vPolicy};
   const A=$('app');
   A.innerHTML=topBar()+(views[tab]||vHome)()+(toast?'<div class="toast">'+esc(toast)+'</div>':'');
+  const pendingAdmin=adminRequests.find(x=>x.status==='pending');
+  if(isAdmin&&pendingAdmin&&adminPopupDismissed!==pendingAdmin.id){
+    A.insertAdjacentHTML('beforeend','<div style="position:fixed;inset:0;background:#000b;z-index:9999;display:grid;place-items:center;padding:18px"><div class="card" style="width:min(100%,430px);max-height:85vh;overflow:auto;border:1px solid var(--lime)"><h2 style="margin-top:0">Novo pedido de Premium</h2><b>'+esc(pendingAdmin.email||'Conta sem e-mail')+'</b><p class="mut" style="overflow-wrap:anywhere">ID: '+esc(pendingAdmin.user_id||'—')+'</p><p class="mut">Pedido: '+fmtAdminTime(pendingAdmin.created_at)+'<br>Saiu do app: '+fmtAdminTime(pendingAdmin.left_at)+'<br>Voltou: '+fmtAdminTime(pendingAdmin.returned_at)+'</p><p class="mut">Confira o Pix recebido antes de liberar definitivamente.</p><div class="row"><button class="btn" onclick="resolvePremiumRequest(\''+esc(pendingAdmin.id)+'\',\''+esc(pendingAdmin.email||'')+'\',\'approved\')">Liberar</button><button class="btn ghost" onclick="resolvePremiumRequest(\''+esc(pendingAdmin.id)+'\',\''+esc(pendingAdmin.email||'')+'\',\'denied\')">Negar</button></div><button class="btn ghost" style="margin-top:8px" onclick="adminPopupDismissed=\''+esc(pendingAdmin.id)+'\';R()">Agora não</button></div></div>');
+  }
   document.querySelectorAll('nav button').forEach(b=>b.classList.toggle('on',b.dataset.t===tab));
   const ab=document.querySelector('nav [data-t="admin"]');if(ab)ab.classList.toggle('hide',!isAdmin);
   if(animNext){animNext=false;A.classList.remove('anim-in');void A.offsetWidth;A.classList.add('anim-in');clearTimeout(animT);animT=setTimeout(()=>A.classList.remove('anim-in'),1000)}
@@ -475,9 +480,37 @@ function adminListCard(){
   else h+='<p class="mut">'+adminList.length+(adminList.length===1?' conta':' contas')+' (até as 50 mais recentes)</p>'+adminList.map(x=>'<div class="hab"><span style="min-width:0"><b style="overflow-wrap:anywhere">'+esc(x.email)+'</b><br><span class="mut">'+esc(String(x.granted_at||'').slice(0,10).split('-').reverse().join('/'))+(x.note?' · '+esc(x.note):'')+'</span></span><button class="btn ghost sm" data-e="'+esc(x.email)+'" onclick="adminUse(this.dataset.e)">Usar</button></div>').join('');
   return h+'<button class="btn ghost" onclick="loadAdminList()">Atualizar lista</button></div>';
 }
+
+let adminSearchTerm='',adminSearchResults=[],adminSearchError='',adminSearchBusy=false;
+async function searchAdminAccounts(){
+ const el=$('admin-search-email');if(el)adminSearchTerm=el.value.trim();
+ if(!adminSearchTerm)return;
+ adminSearchBusy=true;adminSearchError='';R();
+ try{const r=await api('/rest/v1/rpc/admin_search_accounts',{method:'POST',body:{p_query:adminSearchTerm}},await tok());adminSearchResults=Array.isArray(r)?r:[]}
+ catch(e){adminSearchError=tr(e.message)}
+ adminSearchBusy=false;R();
+}
+async function deleteAdminAccount(userId,email){
+ if(!isAdmin||!userId||userId===sess.user.id)return;
+ if(!confirm('Excluir definitivamente a conta '+email+'? Esta ação não pode ser desfeita.'))return;
+ try{
+  const t=await tok();
+  const r=await fetch(SB+'/functions/v1/admin-delete-user',{method:'POST',headers:{apikey:KEY,Authorization:'Bearer '+t,'Content-Type':'application/json'},body:JSON.stringify({user_id:userId})});
+  const j=await r.json().catch(()=>({}));
+  if(!r.ok)throw new Error(j.error||'Falha ao excluir conta.');
+  say('Conta excluída.');adminSearchResults=adminSearchResults.filter(x=>x.user_id!==userId);R();
+ }catch(e){say('Não foi possível excluir: '+tr(e.message))}
+}
+function adminSearchCard(){
+ let h='<h2>Buscar conta</h2><div class="card"><div class="row"><input id="admin-search-email" type="email" placeholder="E-mail exato ou parte do e-mail" value="'+esc(adminSearchTerm)+'"><button class="btn sm" '+(adminSearchBusy?'disabled ':'')+'onclick="searchAdminAccounts()">Buscar</button></div>';
+ if(adminSearchError)h+='<p class="mut">'+esc(adminSearchError)+'</p>';
+ h+=adminSearchResults.map(x=>'<div class="ex"><b>'+esc(x.email||'Sem e-mail')+'</b><p class="mut" style="overflow-wrap:anywhere;margin:5px 0">ID: '+esc(x.user_id)+'</p><p class="mut" style="margin:4px 0">Criada em: '+fmtAdminTime(x.created_at)+' · '+(x.is_premium?'Premium':'Gratuita')+'</p><button class="btn ghost" style="border-color:#ff6b5e;color:#ff8a80" onclick="deleteAdminAccount(\''+esc(x.user_id)+'\',\''+esc(x.email||'')+'\')">Excluir conta</button></div>').join('');
+ return h+'</div>';
+}
+
 function vAdmin(){
   if(!isAdmin)return '<h1>Administração</h1><div class="card"><p class="mut" style="margin:0">Acesso restrito a administradores.</p></div>';
-  return '<h1>Administração</h1><p class="mut">Libere ou retire o Premium de uma conta e veja quem já é Premium.</p>'+adminCard().replace('<h2>Administração</h2>','<h2>Premium de uma conta</h2>')+adminListCard();
+  if(!adminRequestsLoaded)loadAdminRequests();return '<h1>Administração</h1><p class="mut">Confira os pedidos, IDs e horários. Só libere depois de confirmar o Pix recebido.</p>'+adminRequestsCard()+adminSearchCard()+adminCard().replace('<h2>Administração</h2>','<h2>Premium de uma conta</h2>')+adminListCard();
 }
 
 /* ---- Toque: bolinha que se expande ---- */
@@ -576,12 +609,68 @@ async function copyPixManual(){
   R();
 }
 async function copyMsgManual(){msgCopied=true;pixWarn=false;await copyTxt(pixMsg(),'Mensagem copiada!');R()}
+
+function fmtAdminTime(v){
+ if(!v)return '—';
+ try{return new Date(v).toLocaleString('pt-BR',{dateStyle:'short',timeStyle:'short'})}catch(e){return '—'}
+}
+async function requestPremiumReview(){
+ if(!sess||premiumRequestBusy)return;
+ premiumRequestBusy=true;R();
+ try{
+  const r=await api('/rest/v1/rpc/request_premium_review',{method:'POST',body:{},},await tok());
+  premiumRequestId=typeof r==='string'?r:(r&&r.id)||null;
+  premiumPending=true;
+  premiumMessage='Pedido recebido! Seu Premium provisório já está ativo enquanto o pagamento é conferido.';
+  await checkPremiumServer(false);
+ }catch(e){premiumMessage='Não foi possível registrar o pedido: '+tr(e.message)}
+ premiumRequestBusy=false;R();
+}
+async function trackPremiumPresence(eventName){
+ if(!sess||!premiumRequestId)return;
+ try{await api('/rest/v1/rpc/track_premium_request_event',{method:'POST',body:{p_request_id:premiumRequestId,p_event:eventName}},await tok())}catch(e){}
+}
+document.addEventListener('visibilitychange',()=>{
+ if(document.visibilityState==='hidden')trackPremiumPresence('left');
+ else if(document.visibilityState==='visible')trackPremiumPresence('returned');
+});
+async function loadAdminRequests(){
+ if(!sess||!isAdmin)return;adminRequestsLoaded=false;
+ try{const r=await api('/rest/v1/rpc/admin_list_premium_requests',{method:'POST',body:{}},await tok());adminRequests=Array.isArray(r)?r:[];adminRequestsErr='';adminRequestsLoaded=true}
+ catch(e){adminRequestsErr=tr(e.message);adminRequestsLoaded=true}
+ if(tab==='admin'||(adminRequests.some(x=>x.status==='pending')&&adminPopupDismissed!==adminRequests.find(x=>x.status==='pending').id))R();
+}
+async function resolvePremiumRequest(id,email,decision){
+ if(!isAdmin||!id)return;
+ const ok=decision==='approved'?confirm('Você conferiu o Pix de '+email+' e deseja liberar o Premium definitivo?'):confirm('Negar este pedido e retirar o Premium provisório de '+email+'?');
+ if(!ok)return;
+ try{
+  if(decision==='approved'){
+   const grant=await api('/rest/v1/rpc/admin_grant_premium',{method:'POST',body:{p_email:email}},await tok());
+   if(grant!=='ok')throw new Error('Não foi possível liberar o Premium desta conta.');
+  }else{
+   await api('/rest/v1/rpc/admin_revoke_premium',{method:'POST',body:{p_email:email}},await tok());
+  }
+  await api('/rest/v1/rpc/admin_set_premium_request_status',{method:'POST',body:{p_request_id:id,p_status:decision}},await tok());
+  say(decision==='approved'?'Premium confirmado!':'Pedido negado e acesso provisório encerrado.');
+  await loadAdminRequests();await loadAdminList();
+  if(sess&&sess.user.email.toLowerCase()===String(email).toLowerCase())await checkPremiumServer(false);
+ }catch(e){say('Não foi possível concluir: '+tr(e.message))}
+}
+function adminRequestsCard(){
+ let h='<h2>Pedidos de Premium</h2><div class="card">';
+ if(adminRequestsErr)h+='<p class="mut">Não foi possível carregar os pedidos: '+esc(adminRequestsErr)+'</p>';
+ else if(!adminRequests.length)h+='<p class="mut">Nenhum pedido pendente no momento.</p>';
+ else h+=adminRequests.filter(x=>x.status==='pending').map(x=>'<div class="ex"><b>'+esc(x.email||'Conta sem e-mail')+'</b><p class="mut" style="margin:5px 0;overflow-wrap:anywhere">ID: '+esc(x.user_id||'—')+'</p><p class="mut" style="margin:4px 0">Pedido registrado: '+fmtAdminTime(x.created_at)+'</p><p class="mut" style="margin:4px 0">Saiu do app: '+fmtAdminTime(x.left_at)+'</p><p class="mut" style="margin:4px 0">Voltou ao app: '+fmtAdminTime(x.returned_at)+'</p><p class="mut" style="margin:4px 0">Pix recebido: registre/conferira no banco antes de liberar.</p><div class="row"><button class="btn" onclick="resolvePremiumRequest(\''+esc(x.id)+'\',\''+esc(x.email||'')+'\',\'approved\')">Liberar</button><button class="btn ghost" style="border-color:#ff6b5e;color:#ff8a80" onclick="resolvePremiumRequest(\''+esc(x.id)+'\',\''+esc(x.email||'')+'\',\'denied\')">Negar</button></div></div>').join('');
+ return h+'<button class="btn ghost" onclick="loadAdminRequests()">Atualizar pedidos</button></div>';
+}
+
 function manualPayCard(){
-  return '<div class="card"><b>Como assinar</b><p class="mut" style="margin:6px 0 0">Pagamento único de '+PRECO_PREMIUM+'. A liberação é manual.</p><p class="mut" style="margin:6px 0 0">Conta conectada: <b>'+esc(sess?sess.user.email:'')+'</b>. A mensagem do Pix usa o e-mail desta conta.</p>'
+  return '<div class="card"><b>Como assinar</b><p class="mut" style="margin:6px 0 0">Pagamento único de '+PRECO_PREMIUM+'. Ao solicitar, o Premium fica provisoriamente ativo até a conferência.</p><p class="mut" style="margin:6px 0 0">Conta conectada: <b>'+esc(sess?sess.user.email:'')+'</b>. A mensagem do Pix usa o e-mail desta conta.</p>'
   +'<div class="ex"><b>1. Pague por Pix</b><span class="mut">No app do seu banco, escolha Pix, depois “copia e cola”, e cole o código. Confira o valor e o nome do recebedor antes de confirmar.</span><button class="btn" onclick="copyPixManual()">Copiar código Pix</button>'+(pixWarn?'<div class="card warn" style="margin:10px 0 0"><b>Atenção</b><p style="margin:6px 0 0">Antes de pagar, copie a mensagem do passo 2 e escreva ela no campo de mensagem do Pix. Sem ela, não conseguimos saber qual conta liberar.</p></div>':'')+'</div>'
   +'<div class="ex"><b>2. Escreva esta mensagem no Pix</b><span class="mut">No campo de mensagem ou descrição do Pix, escreva exatamente o texto abaixo. É assim que sabemos qual conta liberar.</span><p style="margin:8px 0;padding:10px;border-radius:10px;background:var(--input-bg);overflow-wrap:anywhere;user-select:all">'+esc(pixMsg())+'</p><button class="btn ghost" onclick="copyMsgManual()">Copiar mensagem</button></div>'
   +'<div class="ex"><b>3. Aguarde a liberação</b><span class="mut">Pode demorar um tempinho: o Premium é liberado manualmente depois que o pagamento for conferido. Depois, abra o app e toque em Atualizar status.</span><button class="btn ghost" onclick="refreshPremium()">Atualizar status</button></div>'
-  +(PIX_CONTATO?'<p class="mut" style="font-size:13px;margin:12px 0 0">Se o seu banco não deixar escrever mensagem, envie o comprovante com o e-mail da conta para '+esc(PIX_CONTATO)+'.</p>':'<p class="mut" style="font-size:13px;margin:12px 0 0">Use o mesmo e-mail com que você entrou no app.</p>')+'</div>';
+  +(PIX_CONTATO?'<p class="mut" style="font-size:13px;margin:12px 0 0">Se o seu banco não deixar escrever mensagem, envie o comprovante com o e-mail da conta para '+esc(PIX_CONTATO)+'.</p>':'<p class="mut" style="font-size:13px;margin:12px 0 0">Use o mesmo e-mail com que você entrou no app.</p>')+(premiumPending?'<div class="card" style="border-color:var(--lime);margin-top:12px"><b>Premium provisório ativo</b><p class="mut">Seu pedido está aguardando a conferência do pagamento. Você não precisa esperar para usar os recursos.</p></div>':'<button class="btn" style="margin-top:12px" '+(premiumRequestBusy?'disabled ':'')+'onclick="requestPremiumReview()">Já fiz o Pix — solicitar Premium provisório</button>')+'</div>';
 }
 let pixCode='',pixUrl='',pixBusy=false,codeBusy=false,pixTimer=null;
 async function copyPixCode(){
@@ -622,7 +711,7 @@ function vPremiumInner(){
   let h='<button class="back" onclick="go(\'home\')">‹ Voltar</button><div style="text-align:center;padding:14px 0 20px"><div style="font-size:42px;color:var(--lime)">✦</div><p class="mut" style="letter-spacing:2px;font-weight:800;color:var(--lime)">SHAPEUP PREMIUM</p><h1 style="margin-top:8px">Sua evolução sem limites.</h1><p class="mut" style="margin-top:10px">Mais ferramentas para manter sua rotina ativa e consistente.</p></div>';
   if(!sess){h+='<div class="card"><b>Entre para assinar</b><p class="mut" style="margin-top:6px">Crie uma conta ou entre para vincular sua assinatura ao seu perfil ShapeUp e restaurá-la em outros aparelhos.</p><button class="btn" onclick="authGo(\'in\')">Entrar</button><button class="btn ghost" onclick="authGo(\'up\')">Criar conta</button></div>';}
   if(hasPremiumAccess()){
-    h+='<div class="card" style="border-color:var(--lime)"><b style="color:var(--lime)">'+'✓ Você tem Premium ativo'+'</b><p class="mut" style="margin-top:8px">'+'Sua compra do Premium foi reconhecida pelo sistema de pagamentos. Seus recursos estão liberados nesta conta.'+'</p><button class="btn" onclick="go(\'programs\')">Abrir programas de treino</button><button class="btn ghost" onclick="go(\'reports\')">Ver relatórios detalhados</button><button class="btn ghost" onclick="go(\'planner\')">Planejar minha semana</button>'+(premiumManagementURL?'<button class="btn ghost" onclick="managePremium()">Gerenciar assinatura</button>':'')+'</div>'; 
+    h+='<div class="card" style="border-color:var(--lime)"><b style="color:var(--lime)">'+(premiumPending?'⌛ Premium provisório ativo':'✓ Você tem Premium ativo')+'</b><p class="mut" style="margin-top:8px">'+(premiumPending?'Seu pedido está aguardando a conferência manual do Pix. Os recursos ficam liberados provisoriamente; se o pagamento não for confirmado, o acesso será encerrado.':'Sua compra do Premium foi reconhecida. Seus recursos estão liberados nesta conta.')+'</p><button class="btn" onclick="go(\'programs\')">Abrir programas de treino</button><button class="btn ghost" onclick="go(\'reports\')">Ver relatórios detalhados</button><button class="btn ghost" onclick="go(\'planner\')">Planejar minha semana</button>'+(premiumManagementURL?'<button class="btn ghost" onclick="managePremium()">Gerenciar assinatura</button>':'')+'</div>'; 
   }else{
     h+='<div class="card"><b>O que está incluído</b><div class="ex">✓ Biblioteca ampliada de treinos</div><div class="ex">✓ Programas e rotinas extras</div><div class="ex">✓ Treino personalizado por idade, peso e altura</div><div class="ex">✓ Relatórios detalhados de evolução</div><div class="ex">✓ Ferramentas avançadas de planejamento</div><div class="ex">✓ Novos conteúdos e atualizações</div><p class="mut" style="margin-top:12px">O Premium é desbloqueado com um único pagamento. Não há cobrança mensal nem renovação automática.</p>';
     h+='<p style="margin-top:12px;font-size:22px;font-weight:800;color:var(--lime)">R$ 19,90</p><p class="mut">Pagamento único. Sem mensalidade e sem renovação automática.</p></div>';
@@ -783,8 +872,9 @@ async function checkPremiumServer(show){
   try{const tk=await tok();
     const r=await api('/rest/v1/premium_users?select=user_id&user_id=eq.'+sess.user.id,{},tk);
     premiumServer=Array.isArray(r)&&r.length>0;
+    try{const pr=await api('/rest/v1/premium_requests?select=id,status&status=eq.pending&user_id=eq.'+encodeURIComponent(sess.user.id),{},tk);premiumPending=Array.isArray(pr)&&pr.length>0;premiumRequestId=premiumPending?pr[0].id:null}catch(e){premiumPending=false;premiumRequestId=null}
     if(show)premiumMessage=premiumServer?'Premium ativo nesta conta.':'Ainda não encontramos o pagamento desta conta. Se você acabou de pagar, aguarde um pouco e tente de novo.';
-    try{const a=await api('/rest/v1/app_admins?select=user_id&user_id=eq.'+sess.user.id,{},tk);isAdmin=Array.isArray(a)&&a.length>0}catch(e){isAdmin=false}
+    try{const a=await api('/rest/v1/app_admins?select=user_id&user_id=eq.'+sess.user.id,{},tk);isAdmin=Array.isArray(a)&&a.length>0;if(isAdmin)loadAdminRequests()}catch(e){isAdmin=false}
   }catch(e){if(show||tab==='premium')premiumMessage='Não foi possível consultar o Premium agora: '+tr(e.message)}
   try{applyTheme()}catch(e){}
   R();
@@ -902,7 +992,7 @@ async function delAccount(){
   catch(e){delAcc=false;say('Não foi possível excluir: '+tr(e.message))}}
 
 function accountCard(){
-  if(sess)return '<p class="mut" style="font-size:13px">Conectado como '+esc(sess.user.email)+'</p>';
+  if(sess)return '<div class="card"><p class="mut" style="font-size:13px;margin:0 0 5px">Conectado como <b>'+esc(sess.user.email)+'</b></p><p class="mut" style="font-size:12px;margin:0;overflow-wrap:anywhere">ID da conta: '+esc(sess.user.id)+'</p></div>';
   return '<div class="card"><b>Guarde seus dados na nuvem</b><p class="mut" style="margin:2px 0 10px">Com uma conta, o histórico não se perde ao trocar de celular.</p><div class="row"><button class="btn ghost sm" onclick="authGo(\'in\')">Entrar</button><button class="btn sm" onclick="authGo(\'up\')">Criar conta</button></div></div>'}
 function dataInfo(){
   if(!sess)return '<p class="mut">Sem conta, tudo fica salvo só neste navegador, neste aparelho. Se limpar os dados do navegador, o histórico some.</p><button class="btn" onclick="authGo(\'in\')">Entrar ou criar conta</button><div style="height:14px"></div>';
