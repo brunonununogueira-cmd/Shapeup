@@ -598,17 +598,18 @@ const PRECO_PREMIUM='R$ 19,90';
 const PIX_MANUAL='00020126580014BR.GOV.BCB.PIX0136b2ecb992-fb7f-4b9c-ae99-3f007ecc74db520400005303986540519.905802BR5923Bruno Teixeira Nogueira6009SAO PAULO62140510P7uWoVZL6a63046B01';
 const PIX_CONTATO=''; // opcional: e-mail ou WhatsApp para quem não conseguir escrever mensagem no Pix (fica público)
 async function copyTxt(t,m){
-  try{if(navigator.clipboard&&window.isSecureContext){await navigator.clipboard.writeText(t)}else{const el=document.createElement('textarea');el.value=t;el.style.position='fixed';el.style.opacity='0';document.body.appendChild(el);el.select();document.execCommand('copy');el.remove()}say(m)}
-  catch(e){say('Não foi possível copiar. Tente de novo.')}
+  try{if(navigator.clipboard&&window.isSecureContext){await navigator.clipboard.writeText(t)}else{const el=document.createElement('textarea');el.value=t;el.style.position='fixed';el.style.opacity='0';document.body.appendChild(el);el.select();const ok=document.execCommand('copy');el.remove();if(!ok)throw new Error('copy_failed')}say(m);return true}
+  catch(e){say('Não foi possível copiar. Tente de novo.');return false}
 }
 function pixMsg(){return 'Premium ShapeUp '+(sess?sess.user.email:'')}
-let msgCopied=false,pixWarn=false;
+let msgCopied=false,pixWarn=false,manualPixOpened=false,pixCopied=false;
 async function copyPixManual(){
   pixWarn=!msgCopied;
-  await copyTxt(PIX_MANUAL,pixWarn?'Código copiado. Não esqueça a mensagem com seu e-mail!':'Código Pix copiado!');
+  const ok=await copyTxt(PIX_MANUAL,pixWarn?'Código Pix copiado. Não esqueça a mensagem com seu e-mail!':'Código Pix copiado!');
+  if(ok)pixCopied=true;
   R();
 }
-async function copyMsgManual(){msgCopied=true;pixWarn=false;await copyTxt(pixMsg(),'Mensagem copiada!');R()}
+async function copyMsgManual(){const ok=await copyTxt(pixMsg(),'Mensagem copiada!');if(ok)msgCopied=true;pixWarn=false;R()}
 
 function fmtAdminTime(v){
  if(!v)return '—';
@@ -666,12 +667,26 @@ function adminRequestsCard(){
 }
 
 function manualPayCard(){
-  return '<div class="card"><b>Como assinar</b><p class="mut" style="margin:6px 0 0">Pagamento único de '+PRECO_PREMIUM+'. Ao solicitar, o Premium fica provisoriamente ativo até a conferência.</p><p class="mut" style="margin:6px 0 0">Conta conectada: <b>'+esc(sess?sess.user.email:'')+'</b>. A mensagem do Pix usa o e-mail desta conta.</p>'
-  +'<div class="ex"><b>1. Pague por Pix</b><span class="mut">No app do seu banco, escolha Pix, depois “copia e cola”, e cole o código. Confira o valor e o nome do recebedor antes de confirmar.</span><button class="btn" onclick="copyPixManual()">Copiar código Pix</button>'+(pixWarn?'<div class="card warn" style="margin:10px 0 0"><b>Atenção</b><p style="margin:6px 0 0">Antes de pagar, copie a mensagem do passo 2 e escreva ela no campo de mensagem do Pix. Sem ela, não conseguimos saber qual conta liberar.</p></div>':'')+'</div>'
-  +'<div class="ex"><b>2. Escreva esta mensagem no Pix</b><span class="mut">No campo de mensagem ou descrição do Pix, escreva exatamente o texto abaixo. É assim que sabemos qual conta liberar.</span><p style="margin:8px 0;padding:10px;border-radius:10px;background:var(--input-bg);overflow-wrap:anywhere;user-select:all">'+esc(pixMsg())+'</p><button class="btn ghost" onclick="copyMsgManual()">Copiar mensagem</button></div>'
-  +'<div class="ex"><b>3. Aguarde a liberação</b><span class="mut">Pode demorar um tempinho: o Premium é liberado manualmente depois que o pagamento for conferido. Depois, abra o app e toque em Atualizar status.</span><button class="btn ghost" onclick="refreshPremium()">Atualizar status</button></div>'
-  +(PIX_CONTATO?'<p class="mut" style="font-size:13px;margin:12px 0 0">Se o seu banco não deixar escrever mensagem, envie o comprovante com o e-mail da conta para '+esc(PIX_CONTATO)+'.</p>':'<p class="mut" style="font-size:13px;margin:12px 0 0">Use o mesmo e-mail com que você entrou no app.</p>')+(premiumPending?'<div class="card" style="border-color:var(--lime);margin-top:12px"><b>Premium provisório ativo</b><p class="mut">Seu pedido está aguardando a conferência do pagamento. Você não precisa esperar para usar os recursos.</p></div>':'<button class="btn" style="margin-top:12px" '+(premiumRequestBusy?'disabled ':'')+'onclick="requestPremiumReview()">Já fiz o Pix — solicitar Premium provisório</button>')+'</div>';
+  if(!manualPixOpened){
+    return '<div class="card"><b>Antes de fazer o Pix</b>'
+    +'<p class="mut" style="margin:7px 0">O ShapeUp Premium custa <b>'+PRECO_PREMIUM+'</b> em um único pagamento. Não existe mensalidade nem renovação automática.</p>'
+    +'<p class="mut">Depois de copiar o código, faça o pagamento no aplicativo do seu banco. Em seguida, volte ao ShapeUp e toque em <b>“Já fiz o Pix — ativar Premium provisório”</b>.</p>'
+    +'<p class="mut">Esse botão registra seu pedido e libera o acesso provisório enquanto eu confiro o recebimento. Ele <b>não confirma que o Pix foi pago</b>. Se o pagamento não aparecer, o acesso provisório será negado ou encerrado.</p>'
+    +'<p class="mut">Antes de confirmar no banco, confira se o valor é R$ 19,90 e se o nome do recebedor está correto.</p>'
+    +'<button class="btn" onclick="manualPixOpened=true;R()">Entendi, mostrar código Pix</button></div>';
+  }
+  return '<div class="card"><b>Como fazer o pagamento</b><p class="mut" style="margin:6px 0 0">Pagamento único de '+PRECO_PREMIUM+'. Conta conectada: <b>'+esc(sess?sess.user.email:'')+'</b>.</p>'
+  +'<div class="ex"><b>1. Copie o código Pix</b><span class="mut">Abra o aplicativo do seu banco, escolha Pix e depois “copia e cola”. Cole o código e confira o valor e o nome do recebedor antes de pagar.</span><button class="btn" onclick="copyPixManual()">Copiar código Pix</button>'
+  +(pixWarn?'<div class="card warn" style="margin:10px 0 0"><b>Atenção</b><p style="margin:6px 0 0">Copie também a mensagem do passo 2 e coloque no campo de mensagem ou descrição do Pix, se o banco permitir. Ela ajuda a identificar sua conta.</p></div>':'')
+  +'</div>'
+  +'<div class="ex"><b>2. Identifique sua conta</b><span class="mut">Se o banco permitir, escreva esta mensagem no campo de mensagem ou descrição do Pix:</span><p style="margin:8px 0;padding:10px;border-radius:10px;background:var(--input-bg);overflow-wrap:anywhere;user-select:all">'+esc(pixMsg())+'</p><button class="btn ghost" onclick="copyMsgManual()">Copiar mensagem</button></div>'
+  +'<div class="ex"><b>3. Volte aqui depois de pagar</b><span class="mut">Depois de concluir o Pix no banco, volte ao ShapeUp. O botão abaixo registra seu pedido de Premium provisório para conferência manual.</span>'
+  +(pixCopied&&!premiumPending?'<button class="btn" style="margin-top:12px" '+(premiumRequestBusy?'disabled ':'')+'onclick="requestPremiumReview()">Já fiz o Pix — ativar Premium provisório</button>':(!premiumPending?'<p class="mut" style="margin-top:8px">Primeiro, copie o código Pix para liberar o botão desta etapa.</p>':'<div class="card" style="border-color:var(--lime);margin-top:12px"><b>Premium provisório ativo</b><p class="mut">Seu pedido está aguardando a conferência do pagamento. O acesso ainda não é uma confirmação de recebimento.</p></div>'))
+  +'</div>'
+  +(PIX_CONTATO?'<p class="mut" style="font-size:13px;margin:12px 0 0">Se o seu banco não deixar escrever mensagem, envie o comprovante com o e-mail da conta para '+esc(PIX_CONTATO)+'.</p>':'<p class="mut" style="font-size:13px;margin:12px 0 0">Use sempre a mesma conta ShapeUp em que você está conectado.</p>')
+  +'<button class="btn ghost" style="margin-top:10px" onclick="manualPixOpened=false;R()">Voltar às informações</button></div>';
 }
+
 let pixCode='',pixUrl='',pixBusy=false,codeBusy=false,pixTimer=null;
 async function copyPixCode(){
  if(!pixCode)return;
